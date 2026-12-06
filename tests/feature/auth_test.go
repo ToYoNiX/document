@@ -13,7 +13,7 @@ func TestGuestsAreSentToTheLoginPage(t *testing.T) {
 
 	client.Get("/").AssertRedirect("/login")
 	client.Get("/users").AssertRedirect("/login")
-	client.Get("/login").AssertOK().AssertProp("user", nil)
+	client.Get("/login").AssertOK().AssertInertia("Auth/Login").AssertProp("user", nil).AssertPropMissing("tags")
 }
 
 func TestThereIsNoRegistration(t *testing.T) {
