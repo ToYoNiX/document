@@ -7,7 +7,8 @@ import (
 	"go.laravel.com/web"
 )
 
-func API(route *routing.Router, cfg *config.Config) {
+// API registers the JSON routes under /api.
+func API(route *routing.Router, _ *config.Config) {
 	route.Get("/version", version)
 }
 

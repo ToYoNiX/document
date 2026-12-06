@@ -1,3 +1,4 @@
+// Package factories builds models for tests.
 package factories
 
 import (
@@ -9,6 +10,7 @@ import (
 	"app/models"
 )
 
+// Tag makes a tag with a unique one-word name.
 var Tag = factory.New(func(fake *factory.Faker) models.Tag {
 	return models.Tag{Name: fake.Unique().Word()}
 })
@@ -24,6 +26,7 @@ var Document = factory.New(func(*factory.Faker) models.Document {
 	})
 })
 
+// Comment makes a top-level comment by a new user on a new document.
 var Comment = factory.New(func(fake *factory.Faker) models.Comment {
 	return models.Comment{Body: fake.Paragraph()}
 }).For("document", Document).For("user", User)

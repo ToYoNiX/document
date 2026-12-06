@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 )
 
+// Document is a decision record. Its title and body live in its revisions.
 type Document struct {
 	ID        int64      `json:"id"`
 	UserID    int64      `json:"user_id"`
@@ -49,6 +50,7 @@ func ManageCoAuthors(document *Document) auth.Ability[User] {
 	}
 }
 
+// IsCoAuthor reports whether the user is one of the document's co-authors.
 func IsCoAuthor(ctx context.Context, document *Document, userID int64) (bool, error) {
 	return db.Table("document_user").
 		Where("document_id", "=", document.ID).
@@ -67,6 +69,7 @@ func DocumentFromRoute(r model.Request) (Document, error) {
 	return document, err
 }
 
+// DeleteDocument lets admins delete any document.
 func DeleteDocument() auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
 		return auth.Allow(user.IsAdmin)

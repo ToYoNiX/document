@@ -1,3 +1,4 @@
+// Package users lets admins list everyone and create accounts.
 package users
 
 import (
@@ -12,6 +13,7 @@ import (
 	"app/models"
 )
 
+// NewUser is the form for creating an account.
 type NewUser struct {
 	Name     string `json:"name"`
 	Email    string `json:"email" transform:"lowercase"`
@@ -19,6 +21,7 @@ type NewUser struct {
 	IsAdmin  bool   `json:"is_admin"`
 }
 
+// Rules requires a name, an unused email and a password of at least 8 characters.
 func (f *NewUser) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
@@ -27,6 +30,7 @@ func (f *NewUser) Rules() validation.Rules {
 	)
 }
 
+// Index lists every user, deactivated ones included.
 func Index(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.ManageUsers()); err != nil {
 		return web.Fail(err)
@@ -40,6 +44,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Users/Index", inertia.Props{"users": users})
 }
 
+// Store creates an account.
 func Store(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.ManageUsers()); err != nil {
 		return web.Fail(err)

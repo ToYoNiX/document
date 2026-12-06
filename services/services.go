@@ -1,3 +1,4 @@
+// Package services builds the app's own services from the environment.
 package services
 
 import (
@@ -7,6 +8,7 @@ import (
 	"go.laravel.com/config"
 )
 
+// Services holds the app's own services. Handlers get them through From.
 type Services struct {
 	Admin Admin
 }
@@ -19,7 +21,8 @@ type Admin struct {
 	Password string
 }
 
-func New(env *config.Env, app *laravel.App) Services {
+// New builds the services from environment variables.
+func New(env *config.Env, _ *laravel.App) Services {
 	return Services{
 		Admin: Admin{
 			Name:     env.String("ADMIN_NAME", "Admin"),
@@ -29,6 +32,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	}
 }
 
+// From returns the app's services.
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
 }

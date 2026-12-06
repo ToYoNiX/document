@@ -28,7 +28,7 @@ func TestTheAdminSeederCreatesAnAdminFromTheEnvironment(t *testing.T) {
 
 	client.Seed("admin")
 
-	admin, err := model.Query[models.User]().Where("email", "=", "root@example.com").Sole(client.Context())
+	admin, err := model.Query[models.User]().Where(fieldEmail, "=", "root@example.com").Sole(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,12 +43,12 @@ func TestTheAdminSeederCreatesAnAdminFromTheEnvironment(t *testing.T) {
 func TestReseedingTheAdminKeepsTheExistingAccount(t *testing.T) {
 	client := tests.New(t, withAdminEnv("root@example.com", "s3cret-pass"))
 	client.Seed("admin")
-	before, _ := model.Query[models.User]().Where("email", "=", "root@example.com").Sole(client.Context())
+	before, _ := model.Query[models.User]().Where(fieldEmail, "=", "root@example.com").Sole(client.Context())
 
 	client.Seed("admin")
 
 	client.AssertDatabaseCount("users", 1)
-	client.AssertDatabaseHas("users", db.Values{"id": before.ID, "password": before.Password})
+	client.AssertDatabaseHas("users", db.Values{"id": before.ID, fieldPassword: before.Password})
 }
 
 func TestTheAdminSeederRefusesToRunWithoutCredentials(t *testing.T) {
@@ -66,7 +66,7 @@ func TestTheTagsSeederCanRunTwice(t *testing.T) {
 	client.Seed("tags").Seed("tags")
 
 	client.AssertDatabaseCount("tags", 3)
-	client.AssertDatabaseHas("tags", db.Values{"name": "devops"})
+	client.AssertDatabaseHas("tags", db.Values{fieldName: "devops"})
 }
 
 func TestSeededTagsAreSharedWithEveryPage(t *testing.T) {

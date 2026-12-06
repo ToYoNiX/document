@@ -1,3 +1,4 @@
+// Package revisions shows a document's history.
 package revisions
 
 import (
@@ -8,6 +9,7 @@ import (
 	"app/models"
 )
 
+// Index lists a document's revisions, newest first.
 func Index(r *web.Request) *web.Response {
 	document, err := models.DocumentFromRoute(r)
 	if err != nil {

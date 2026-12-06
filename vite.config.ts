@@ -14,6 +14,7 @@ export default defineConfig({
         tabWidth: 4,
         singleQuote: true,
         ignorePatterns: ['**/*.md', 'resources/views/**'],
+        overrides: [{ files: ['*.yml', '*.yaml'], options: { tabWidth: 2 } }],
     },
     plugins: lazyPlugins(() => [
         laravel({
