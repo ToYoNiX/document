@@ -33,14 +33,8 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	tags, err := model.Query[models.Tag]().OrderBy("name").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	return inertia.Render("Documents/Index", inertia.Props{
 		"documents": documents,
-		"tags":      tags,
 		"filter":    filter,
 	})
 }
@@ -91,12 +85,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Create(r *web.Request) *web.Response {
-	tags, err := model.Query[models.Tag]().OrderBy("name").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return inertia.Render("Documents/Create", inertia.Props{"tags": tags})
+	return inertia.Render("Documents/Create")
 }
 
 func Store(r *web.Request) *web.Response {
@@ -124,12 +113,7 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	tags, err := model.Query[models.Tag]().OrderBy("name").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return inertia.Render("Documents/Edit", inertia.Props{"document": document, "tags": tags})
+	return inertia.Render("Documents/Edit", inertia.Props{"document": document})
 }
 
 func Update(r *web.Request) *web.Response {
