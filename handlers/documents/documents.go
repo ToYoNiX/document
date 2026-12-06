@@ -1,6 +1,8 @@
 package documents
 
 import (
+	"errors"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -19,7 +21,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.Document]().With("user", "tags").Latest("updated_at").Latest("id")
+	query := model.Query[models.Document]().With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
 	if filter.Tag != "" {
 		query = query.WhereRelationEq("tags", "name", filter.Tag)
 	}
@@ -47,7 +49,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Load(r, &document, "user", "tags"); err != nil {
+	if err := model.Load(r, &document, "user", "tags", "latest_revision.user"); err != nil {
 		return web.Fail(err)
 	}
 
@@ -89,8 +91,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	document := models.Document{UserID: models.CurrentUser(r).ID}
-	if err := form.save(r, &document); err != nil {
+	author := models.CurrentUser(r).ID
+	document := models.Document{UserID: author}
+	if err := form.save(r, &document, author); err != nil {
 		return web.Fail(err)
 	}
 
@@ -103,7 +106,7 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Load(r, &document, "tags"); err != nil {
+	if err := model.Load(r, &document, "tags", "latest_revision"); err != nil {
 		return web.Fail(err)
 	}
 
@@ -126,7 +129,11 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := form.save(r, &document); err != nil {
+	err = form.save(r, &document, models.CurrentUser(r).ID)
+	if errors.Is(err, errStale) {
+		return web.Invalid("base_revision_id", "Someone saved a newer version while you were editing. Reload to see it, then reapply your changes.")
+	}
+	if err != nil {
 		return web.Fail(err)
 	}
 

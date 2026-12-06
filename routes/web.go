@@ -10,6 +10,7 @@ import (
 
 	"app/handlers/deactivations"
 	"app/handlers/documents"
+	"app/handlers/revisions"
 	"app/handlers/sessions"
 	"app/handlers/users"
 )
@@ -34,6 +35,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 			Edit:   documents.Edit,
 			Update: documents.Update,
 		})
+
+		route.Get("/documents/{document}/revisions", revisions.Index).Name("documents.revisions")
 
 		route.Get("/users", users.Index).Name("users.index")
 		route.Post("/users", users.Store)

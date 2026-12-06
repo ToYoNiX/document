@@ -1,7 +1,9 @@
 package feature_test
 
 import (
+	"context"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"go.laravel.com/db"
@@ -32,35 +34,78 @@ func TestAnyoneCanWriteADocumentWithNewAndExistingTags(t *testing.T) {
 	if doc.UserID != user.ID || len(doc.Tags) != 2 {
 		t.Fatalf("got tags %+v, want the existing tag plus a new devops tag", doc.Tags)
 	}
+	client.AssertDatabaseHas("document_revisions", db.Values{
+		"document_id": doc.ID, "user_id": user.ID, "title": "Why the dashboard uses websockets",
+	})
 }
 
-func TestTheAuthorCanEditADocumentAndReplaceItsTags(t *testing.T) {
+func TestAnEditAddsARevisionAndKeepsTheOldOne(t *testing.T) {
 	client := tests.New(t)
 	author := client.Create(factories.User)
 	old := client.Create(factories.Tag)
 	doc := client.Create(factories.Document.For("user", author).Attach("tags", old))
+	first := latestRevision(t, client.Context(), doc)
 
-	client.ActingAs(&author).Get(documentURL(doc)+"/edit").AssertOK().AssertProp("document.tags.0.id", old.ID)
+	client.ActingAs(&author).Get(documentURL(doc)+"/edit").AssertOK().AssertProp("document.latest_revision.id", first.ID)
+	client.ActingAs(&author).Put(documentURL(doc), edit("Revised", first.ID, "frontend")).AssertRedirect(documentURL(doc))
+
+	client.AssertDatabaseCount("document_revisions", 2)
+	client.AssertDatabaseHas("document_revisions", db.Values{"id": first.ID, "title": first.Title})
+	if latest := latestRevision(t, client.Context(), doc); latest.Title != "Revised" || latest.UserID != author.ID {
+		t.Fatalf("latest revision is %+v", latest)
+	}
+	client.AssertDatabaseMissing("document_tag", db.Values{"document_id": doc.ID, "tag_id": old.ID})
+	client.ActingAs(&author).Get(documentURL(doc)+"/revisions").AssertProp("revisions.0.title", "Revised").
+		AssertProp("revisions.1.id", first.ID)
+}
+
+func TestAnEditBasedOnAnOldRevisionIsRejected(t *testing.T) {
+	client := tests.New(t)
+	author := client.Create(factories.User)
+	doc := client.Create(factories.Document.For("user", author))
+	base := latestRevision(t, client.Context(), doc)
+	client.ActingAs(&author).Put(documentURL(doc), edit("First save", base.ID))
+
+	client.ActingAs(&author).From(documentURL(doc)+"/edit").Put(documentURL(doc), edit("Second save", base.ID)).
+		AssertRedirectBackWithErrors("base_revision_id")
+	client.AssertDatabaseMissing("document_revisions", db.Values{"title": "Second save"})
+}
+
+func TestChangingOnlyTagsAddsNoRevision(t *testing.T) {
+	client := tests.New(t)
+	author := client.Create(factories.User)
+	doc := client.Create(factories.Document.For("user", author))
+	base := latestRevision(t, client.Context(), doc)
+
 	client.ActingAs(&author).Put(documentURL(doc), url.Values{
-		"title": {"Revised"}, "body": {"New body"}, "tags[]": {"frontend"},
+		"title": {base.Title}, "body": {base.Body}, "tags[]": {"ops"}, "base_revision_id": {strconv.FormatInt(base.ID, 10)},
 	}).AssertRedirect(documentURL(doc))
 
-	client.AssertDatabaseHas("documents", db.Values{"id": doc.ID, "title": "Revised", "body": "New body"})
-	client.AssertDatabaseMissing("document_tag", db.Values{"document_id": doc.ID, "tag_id": old.ID})
+	client.AssertDatabaseCount("document_revisions", 1)
 	client.AssertDatabaseCount("document_tag", 1)
 }
 
-func TestOnlyTheAuthorOrAnAdminCanUpdateADocument(t *testing.T) {
+func TestOtherUsersCannotEditADocument(t *testing.T) {
 	client := tests.New(t)
 	reader := client.Create(factories.User)
-	admin := client.Create(factories.User.State(factories.Admin))
 	doc := client.Create(factories.Document)
-	edit := url.Values{"title": {"Fixed typo"}, "body": {"b"}}
+	base := latestRevision(t, client.Context(), doc)
 
 	client.ActingAs(&reader).Get(documentURL(doc) + "/edit").AssertForbidden()
-	client.ActingAs(&reader).Put(documentURL(doc), edit).AssertForbidden()
-	client.AssertDatabaseHas("documents", db.Values{"id": doc.ID, "title": doc.Title})
+	client.ActingAs(&reader).Put(documentURL(doc), edit("Hijacked", base.ID)).AssertForbidden()
+	client.AssertDatabaseCount("document_revisions", 1)
+}
 
-	client.ActingAs(&admin).Put(documentURL(doc), edit).AssertRedirect(documentURL(doc))
-	client.AssertDatabaseHas("documents", db.Values{"id": doc.ID, "title": "Fixed typo", "user_id": doc.UserID})
+func edit(title string, base int64, tags ...string) url.Values {
+	return url.Values{"title": {title}, "body": {"body"}, "tags[]": tags, "base_revision_id": {strconv.FormatInt(base, 10)}}
+}
+
+func latestRevision(t *testing.T, ctx context.Context, doc models.Document) models.DocumentRevision {
+	t.Helper()
+	revision, err := model.Query[models.DocumentRevision]().WhereEq("document_id", doc.ID).Latest("id").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return revision
 }

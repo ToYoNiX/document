@@ -2,8 +2,10 @@ package documents
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -13,10 +15,13 @@ import (
 	"app/models"
 )
 
+var errStale = errors.New("documents: edit is based on an old revision")
+
 type Form struct {
-	Title string   `json:"title"`
-	Body  string   `json:"body"`
-	Tags  []string `json:"tags"`
+	Title          string   `json:"title"`
+	Body           string   `json:"body"`
+	Tags           []string `json:"tags"`
+	BaseRevisionID int64    `json:"base_revision_id"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -27,17 +32,40 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
-// save creates any new tag names on first use, so writers can add their own.
-func (f *Form) save(ctx context.Context, document *models.Document) error {
+// save adds a revision when the title or body changed and replaces the tags,
+// in one transaction. An edit must be based on the latest revision: the
+// document row is locked so two writers saving at once can't both pass the
+// check. Revision IDs are compared rather than timestamps, which lose their
+// microseconds on a round trip through the browser.
+func (f *Form) save(ctx context.Context, document *models.Document, author int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		document.Title, document.Body = f.Title, f.Body
-
-		write := model.Save[models.Document]
+		var latest models.DocumentRevision
 		if document.ID == 0 {
-			write = model.Create[models.Document]
+			if err := model.Create(ctx, document); err != nil {
+				return err
+			}
+		} else {
+			if _, err := model.Query[models.Document]().LockForUpdate().Find(ctx, document.ID); err != nil {
+				return err
+			}
+			var err error
+			latest, err = model.Query[models.DocumentRevision]().WhereEq("document_id", document.ID).Latest("id").First(ctx)
+			if err != nil {
+				return err
+			}
+			if latest.ID != f.BaseRevisionID {
+				return errStale
+			}
 		}
-		if err := write(ctx, document); err != nil {
-			return err
+
+		if latest.Title != f.Title || latest.Body != f.Body {
+			revision := models.DocumentRevision{DocumentID: document.ID, UserID: author, Title: f.Title, Body: f.Body}
+			if err := model.Create(ctx, &revision); err != nil {
+				return err
+			}
+			if err := model.Update(ctx, document, db.Values{"updated_at": time.Now()}); err != nil {
+				return err
+			}
 		}
 
 		ids := []int64{}
