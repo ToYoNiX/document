@@ -76,12 +76,26 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Documents/Show", inertia.Props{
+	props := inertia.Props{
 		"document":           document,
 		"comments":           comments,
 		"canEdit":            canEdit,
 		"canManageCoAuthors": canManageCoAuthors,
-	})
+	}
+
+	if canManageCoAuthors {
+		candidates, err := model.Query[models.User]().
+			WhereNull("deactivated_at").
+			Where("id", "!=", document.UserID).
+			OrderBy("name").
+			Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["coAuthorCandidates"] = candidates
+	}
+
+	return inertia.Render("Documents/Show", props)
 }
 
 func Create(r *web.Request) *web.Response {

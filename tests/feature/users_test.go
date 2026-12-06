@@ -26,7 +26,7 @@ func TestAdminsCanCreateUsersWhoCanThenLogIn(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.Admin))
 
-	client.ActingAs(&admin).Get("/users").AssertOK().AssertProp("users.0.email", admin.Email)
+	client.ActingAs(&admin).Get("/users").AssertOK().AssertInertia("Users/Index").AssertProp("users.0.email", admin.Email)
 	client.ActingAs(&admin).Post("/users", url.Values{
 		"name": {"Sam"}, "email": {"Sam@Example.com"}, "password": {"password123"}, "is_admin": {"true"},
 	}).AssertRedirect("/users")
