@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/coauthors"
 	"app/handlers/deactivations"
 	"app/handlers/documents"
 	"app/handlers/revisions"
@@ -37,6 +38,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 
 		route.Get("/documents/{document}/revisions", revisions.Index).Name("documents.revisions")
+		route.Post("/documents/{document}/co-authors", coauthors.Store).Name("documents.co-authors.store")
+		route.Delete("/documents/{document}/co-authors/{user}", coauthors.Destroy).Name("documents.co-authors.destroy")
 
 		route.Get("/users", users.Index).Name("users.index")
 		route.Post("/users", users.Store)

@@ -49,7 +49,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Load(r, &document, "user", "tags", "latest_revision.user"); err != nil {
+	if err := model.Load(r, &document, "user", "co_authors", "tags", "latest_revision.user"); err != nil {
 		return web.Fail(err)
 	}
 
@@ -69,10 +69,16 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	canManageCoAuthors, err := auth.Can(r, models.ManageCoAuthors(&document))
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Documents/Show", inertia.Props{
-		"document": document,
-		"comments": comments,
-		"canEdit":  canEdit,
+		"document":           document,
+		"comments":           comments,
+		"canEdit":            canEdit,
+		"canManageCoAuthors": canManageCoAuthors,
 	})
 }
 
