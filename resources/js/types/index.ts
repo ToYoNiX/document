@@ -32,6 +32,18 @@ export interface Document {
     latest_revision?: Revision;
 }
 
+export interface Comment {
+    id: number;
+    document_id: number;
+    user_id: number;
+    parent_id: number | null;
+    body: string;
+    edited_at: string | null;
+    deleted_at: string | null;
+    created_at: string;
+    user?: User;
+}
+
 export interface Paginated<T> {
     data: T[];
     current_page: number;

@@ -1,13 +1,15 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import CommentThread from '@/components/CommentThread';
 import Markdown from '@/components/Markdown';
 import Person from '@/components/Person';
 import TagPill from '@/components/TagPill';
 import { ago } from '@/lib/time';
-import type { Document } from '@/types';
+import type { Comment, Document } from '@/types';
 
 interface Props {
     document: Document;
+    comments: Comment[];
     canEdit: boolean;
     canManageCoAuthors: boolean;
 }
@@ -21,7 +23,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function Show({ document, canEdit }: Props) {
+export default function Show({ document, comments, canEdit }: Props) {
     const { user } = usePage().props;
     const revision = document.latest_revision;
 
@@ -42,19 +44,23 @@ export default function Show({ document, canEdit }: Props) {
             </nav>
 
             <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
-                <article className="panel min-w-0 p-8">
-                    <h1 className="text-3xl font-bold">{revision?.title}</h1>
-                    <div className="mt-3 mb-6 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
-                        {document.tags?.map((tag) => (
-                            <TagPill key={tag.id} name={tag.name} link />
-                        ))}
-                        <span>
-                            Last edited by <b className="text-zinc-700 dark:text-zinc-300">{revision?.user?.name}</b>{' '}
-                            {revision && ago(revision.created_at)}
-                        </span>
-                    </div>
-                    <Markdown>{revision?.body ?? ''}</Markdown>
-                </article>
+                <div className="min-w-0">
+                    <article className="panel p-8">
+                        <h1 className="text-3xl font-bold">{revision?.title}</h1>
+                        <div className="mt-3 mb-6 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+                            {document.tags?.map((tag) => (
+                                <TagPill key={tag.id} name={tag.name} link />
+                            ))}
+                            <span>
+                                Last edited by{' '}
+                                <b className="text-zinc-700 dark:text-zinc-300">{revision?.user?.name}</b>{' '}
+                                {revision && ago(revision.created_at)}
+                            </span>
+                        </div>
+                        <Markdown>{revision?.body ?? ''}</Markdown>
+                    </article>
+                    <CommentThread documentId={document.id} comments={comments} />
+                </div>
 
                 <aside className="flex flex-col gap-4 self-start">
                     <div className="panel flex flex-col gap-2 p-4">
