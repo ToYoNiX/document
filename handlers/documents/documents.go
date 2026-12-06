@@ -73,3 +73,71 @@ func Show(r *web.Request) *web.Response {
 		"canEdit":  canEdit,
 	})
 }
+
+func Create(r *web.Request) *web.Response {
+	tags, err := model.Query[models.Tag]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Documents/Create", inertia.Props{"tags": tags})
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	document := models.Document{UserID: models.CurrentUser(r).ID}
+	if err := form.save(r, &document); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("documents.show", "document", &document)
+}
+
+func Edit(r *web.Request) *web.Response {
+	document, err := editable(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Load(r, &document, "tags"); err != nil {
+		return web.Fail(err)
+	}
+
+	tags, err := model.Query[models.Tag]().OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Documents/Edit", inertia.Props{"document": document, "tags": tags})
+}
+
+func Update(r *web.Request) *web.Response {
+	document, err := editable(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := form.save(r, &document); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("documents.show", "document", &document)
+}
+
+func editable(r *web.Request) (models.Document, error) {
+	document, err := model.FromRoute[models.Document](r, "document")
+	if err != nil {
+		return document, err
+	}
+
+	return document, auth.Authorize(r, models.UpdateDocument(&document))
+}
