@@ -8,9 +8,9 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/documents"
 	"app/handlers/sessions"
 	"app/handlers/users"
-	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -20,8 +20,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
-		route.Get("/", welcome.Show).Name("home")
+		route.Get("/", func(*web.Request) *web.Response {
+			return web.RedirectRoute("documents.index")
+		}).Name("home")
 		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		route.Resource("documents", routing.Resource{
+			Index: documents.Index,
+			Show:  documents.Show,
+		})
 
 		route.Get("/users", users.Index).Name("users.index")
 		route.Post("/users", users.Store)
