@@ -30,31 +30,39 @@ func TestTheAuthorCanAddACoAuthorWhoCanThenEdit(t *testing.T) {
 	client.AssertDatabaseHas("document_revisions", db.Values{"document_id": doc.ID, "user_id": helper.ID, "title": "Improved"})
 }
 
-func TestCoAuthorsCannotManageCoAuthors(t *testing.T) {
+func TestAnAdminIsAnOrdinaryAuthorOnTheirOwnDocuments(t *testing.T) {
 	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.Admin))
 	helper := client.Create(factories.User)
-	someone := client.Create(factories.User)
-	doc := client.Create(factories.Document.Attach("co_authors", helper))
+	own := client.Create(factories.Document.For("user", admin))
+	shared := client.Create(factories.Document.Attach("co_authors", admin))
 
-	client.ActingAs(&helper).Post(documentURL(doc)+"/co-authors", url.Values{"user_id": {fmt.Sprint(someone.ID)}}).
-		AssertForbidden()
-	client.ActingAs(&helper).Delete(fmt.Sprintf("%s/co-authors/%d", documentURL(doc), helper.ID)).AssertForbidden()
+	client.ActingAs(&admin).Post(documentURL(own)+"/co-authors", url.Values{"user_id": {fmt.Sprint(helper.ID)}}).
+		AssertRedirect(documentURL(own))
+	client.ActingAs(&admin).Put(documentURL(own), edit("Mine", latestRevision(t, client.Context(), own).ID)).
+		AssertRedirect(documentURL(own))
+	client.ActingAs(&admin).Put(documentURL(shared), edit("Helped", latestRevision(t, client.Context(), shared).ID)).
+		AssertRedirect(documentURL(shared))
+	client.AssertDatabaseHas("document_user", db.Values{"document_id": own.ID, "user_id": helper.ID})
 }
 
-func TestAnAdminCanManageCoAuthorsButNotEdit(t *testing.T) {
+func TestNeitherAdminsNorCoAuthorsCanManageCoAuthors(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.Admin))
 	helper := client.Create(factories.User)
 	doc := client.Create(factories.Document.Attach("co_authors", helper))
 
 	client.ActingAs(&admin).Get(documentURL(doc) + "/edit").AssertForbidden()
-	client.ActingAs(&admin).Put(documentURL(doc), edit("Admin rewrite", latestRevision(t, client.Context(), doc).ID)).
+	client.ActingAs(&admin).Put(documentURL(doc), edit("Rewrite", latestRevision(t, client.Context(), doc).ID)).
 		AssertForbidden()
-	client.ActingAs(&admin).Delete(fmt.Sprintf("%s/co-authors/%d", documentURL(doc), helper.ID)).
-		AssertRedirect(documentURL(doc))
+	client.ActingAs(&admin).Post(documentURL(doc)+"/co-authors", url.Values{"user_id": {fmt.Sprint(admin.ID)}}).
+		AssertForbidden()
+	client.ActingAs(&admin).Delete(fmt.Sprintf("%s/co-authors/%d", documentURL(doc), helper.ID)).AssertForbidden()
+	client.ActingAs(&helper).Post(documentURL(doc)+"/co-authors", url.Values{"user_id": {fmt.Sprint(admin.ID)}}).
+		AssertForbidden()
 
-	client.AssertDatabaseCount("document_user", 0)
-	client.ActingAs(&helper).Get(documentURL(doc)).AssertProp("canEdit", false)
+	client.AssertDatabaseCount("document_user", 1)
+	client.AssertDatabaseHas("document_user", db.Values{"document_id": doc.ID, "user_id": helper.ID})
 }
 
 func TestOnlyActiveUsersOtherThanTheAuthorCanBeAdded(t *testing.T) {

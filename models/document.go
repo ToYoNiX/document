@@ -23,8 +23,8 @@ type Document struct {
 	LatestRevision *DocumentRevision  `json:"latest_revision,omitzero" model:"has_one,of_many=latest"`
 }
 
-// UpdateDocument lets the original author and co-authors edit. Admins can't
-// edit anyone's work; they can only manage co-authors and delete.
+// UpdateDocument lets the original author and co-authors edit, admins
+// included. Being an admin grants no rights over other people's documents.
 func UpdateDocument(document *Document) auth.Ability[User] {
 	return func(ctx context.Context, user *User) error {
 		if user.ID == document.UserID {
@@ -40,9 +40,11 @@ func UpdateDocument(document *Document) auth.Ability[User] {
 	}
 }
 
+// ManageCoAuthors is for the original author alone, admin or not, so nobody
+// can grant themselves edit access to someone else's document.
 func ManageCoAuthors(document *Document) auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.IsAdmin || user.ID == document.UserID)
+		return auth.Allow(user.ID == document.UserID)
 	}
 }
 
