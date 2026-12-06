@@ -75,7 +75,7 @@ func TestSeededTagsAreSharedWithEveryPage(t *testing.T) {
 
 	client.Seed("tags")
 
-	client.ActingAs(&user).Get("/documents/create").AssertOK().AssertProp("tags.0.name", "backend")
+	client.ActingAs(&user).Get("/documents/create").AssertOK().AssertInertia("Documents/Create").AssertProp("tags.0.name", "backend")
 }
 
 func runSeeder(ctx context.Context, name string) error {
