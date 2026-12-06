@@ -12,6 +12,7 @@ func TestGuestsAreSentToTheLoginPage(t *testing.T) {
 	client := tests.New(t)
 
 	client.Get("/").AssertRedirect("/login")
+	client.Get("/users").AssertRedirect("/login")
 	client.Get("/login").AssertOK().AssertProp("user", nil)
 }
 
