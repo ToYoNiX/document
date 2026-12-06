@@ -1,12 +1,15 @@
 package bootstrap
 
 import (
+	"context"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -56,9 +59,17 @@ func Options() laravel.Options {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
+	props := inertia.Props{
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
 		"user":   models.CurrentUser(r),
-	}, nil
+	}
+
+	if models.CurrentUser(r) != nil {
+		props["tags"] = inertia.Lazy(func(ctx context.Context) ([]models.Tag, error) {
+			return model.Query[models.Tag]().OrderBy("name").Get(ctx)
+		})
+	}
+
+	return props, nil
 }

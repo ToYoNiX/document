@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"app/database/factories"
 	"app/database/seeders"
 	"app/models"
 	"app/tests"
@@ -66,6 +67,15 @@ func TestTheTagsSeederCanRunTwice(t *testing.T) {
 
 	client.AssertDatabaseCount("tags", 3)
 	client.AssertDatabaseHas("tags", db.Values{"name": "devops"})
+}
+
+func TestSeededTagsAreSharedWithEveryPage(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+
+	client.Seed("tags")
+
+	client.ActingAs(&user).Get("/documents/create").AssertOK().AssertProp("tags.0.name", "backend")
 }
 
 func runSeeder(ctx context.Context, name string) error {

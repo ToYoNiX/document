@@ -17,6 +17,7 @@ declare module '@inertiajs/core' {
             name: string;
             status: string | null;
             user: User | null;
+            tags?: Tag[];
         };
     }
 }
