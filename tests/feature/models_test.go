@@ -61,3 +61,31 @@ func TestATagListsEveryDocumentCarryingIt(t *testing.T) {
 		t.Fatalf("got %d documents, want 3", len(tag.Documents))
 	}
 }
+
+func TestADocumentLoadsItsLatestRevisionAndCoAuthors(t *testing.T) {
+	client := tests.New(t)
+	doc := client.Create(factories.Document)
+	helpers := client.CreateMany(2, factories.User)
+	client.Create(factories.Revision.For("document", doc))
+	latest := client.Create(factories.Revision.For("document", doc).For("user", helpers[0]))
+	if err := model.Attach(client.Context(), &doc, "co_authors", helpers[0].ID, helpers[1].ID); err != nil {
+		t.Fatal(err)
+	}
+
+	loaded, err := model.Query[models.Document]().
+		With("revisions", "latest_revision.user", "co_authors").
+		Find(client.Context(), doc.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(loaded.Revisions) != 2 || loaded.LatestRevision.ID != latest.ID {
+		t.Fatalf("want 2 revisions with #%d latest, got %+v", latest.ID, loaded.LatestRevision)
+	}
+	if loaded.LatestRevision.User.ID != helpers[0].ID {
+		t.Fatalf("latest revision should be credited to whoever wrote it")
+	}
+	if len(loaded.CoAuthors) != 2 || loaded.UserID == helpers[0].ID {
+		t.Fatalf("want 2 co-authors separate from the original author, got %+v", loaded.CoAuthors)
+	}
+}

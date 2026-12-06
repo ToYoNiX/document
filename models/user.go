@@ -13,6 +13,7 @@ type User struct {
 	Email           string     `json:"email"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	IsAdmin         bool       `json:"is_admin" db:",default"`
+	DeactivatedAt   *time.Time `json:"deactivated_at"`
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
