@@ -23,7 +23,7 @@ func (f *Form) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	document, err := model.FromRoute[models.Document](r, "document")
+	document, err := models.DocumentFromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -76,6 +76,27 @@ func Update(r *web.Request) *web.Response {
 
 	if err := model.Update(r, &comment, db.Values{"body": form.Body, "edited_at": time.Now()}); err != nil {
 		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("documents.show", "document", comment.DocumentID)
+}
+
+// Destroy marks the comment deleted rather than removing it, so the replies
+// under it keep their place in the thread.
+func Destroy(r *web.Request) *web.Response {
+	comment, err := model.FromRoute[models.Comment](r, "comment")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, models.DeleteComment()); err != nil {
+		return web.Fail(err)
+	}
+
+	if comment.DeletedAt == nil {
+		if err := model.Update(r, &comment, db.Values{"deleted_at": time.Now()}); err != nil {
+			return web.Fail(err)
+		}
 	}
 
 	return web.RedirectRoute("documents.show", "document", comment.DocumentID)

@@ -9,7 +9,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	document, err := model.FromRoute[models.Document](r, "document")
+	document, err := models.DocumentFromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}

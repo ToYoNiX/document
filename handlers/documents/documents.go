@@ -2,8 +2,10 @@ package documents
 
 import (
 	"errors"
+	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -21,7 +23,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.Document]().With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
+	query := model.Query[models.Document]().WhereNull("deleted_at").With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
 	if filter.Tag != "" {
 		query = query.WhereRelationEq("tags", "name", filter.Tag)
 	}
@@ -44,7 +46,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	document, err := model.FromRoute[models.Document](r, "document")
+	document, err := models.DocumentFromRoute(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -62,6 +64,12 @@ func Show(r *web.Request) *web.Response {
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	for i, comment := range comments {
+		if comment.DeletedAt != nil {
+			comments[i].Body, comments[i].UserID, comments[i].User = "", 0, nil
+		}
 	}
 
 	canEdit, err := auth.Can(r, models.UpdateDocument(&document))
@@ -147,10 +155,27 @@ func Update(r *web.Request) *web.Response {
 }
 
 func editable(r *web.Request) (models.Document, error) {
-	document, err := model.FromRoute[models.Document](r, "document")
+	document, err := models.DocumentFromRoute(r)
 	if err != nil {
 		return document, err
 	}
 
 	return document, auth.Authorize(r, models.UpdateDocument(&document))
+}
+
+func Destroy(r *web.Request) *web.Response {
+	document, err := models.DocumentFromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := auth.Authorize(r, models.DeleteDocument()); err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Update(r, &document, db.Values{"deleted_at": time.Now()}); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("documents.index")
 }
