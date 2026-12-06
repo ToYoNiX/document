@@ -26,6 +26,7 @@ func TestDocumentsAreListedNewestFirstWithAuthorsAndTags(t *testing.T) {
 
 	client.ActingAs(&user).Get("/documents").
 		AssertOK().
+		AssertInertia("Documents/Index").
 		AssertProp("documents.total", 2).
 		AssertProp("documents.data.0.id", newer.ID).
 		AssertProp("documents.data.0.tags.0.name", devops.Name).
