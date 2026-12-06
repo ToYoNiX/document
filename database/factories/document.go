@@ -1,7 +1,10 @@
 package factories
 
 import (
+	"context"
+
 	"go.laravel.com/factory"
+	"go.laravel.com/model"
 
 	"app/models"
 )
@@ -10,20 +13,25 @@ var Tag = factory.New(func(fake *factory.Faker) models.Tag {
 	return models.Tag{Name: fake.Unique().Word()}
 })
 
-var Document = factory.New(func(fake *factory.Faker) models.Document {
-	return models.Document{
-		Title: fake.Sentence(),
-		Body:  fake.Paragraph(),
-	}
-}).For("user", User)
+// Document makes a document whose first revision is by its author.
+var Document = factory.New(func(*factory.Faker) models.Document {
+	return models.Document{}
+}).For("user", User).AfterCreating(func(ctx context.Context, doc *models.Document) error {
+	fake := factory.FakerOf(ctx)
+
+	return model.Create(ctx, &models.DocumentRevision{
+		DocumentID: doc.ID, UserID: doc.UserID, Title: fake.Sentence(), Body: fake.Paragraph(),
+	})
+})
 
 var Comment = factory.New(func(fake *factory.Faker) models.Comment {
 	return models.Comment{Body: fake.Paragraph()}
 }).For("document", Document).For("user", User)
 
+// Revision needs .For("document", doc); documents already get a first revision.
 var Revision = factory.New(func(fake *factory.Faker) models.DocumentRevision {
 	return models.DocumentRevision{
 		Title: fake.Sentence(),
 		Body:  fake.Paragraph(),
 	}
-}).For("document", Document).For("user", User)
+}).For("user", User)

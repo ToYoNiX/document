@@ -79,8 +79,8 @@ func TestADocumentLoadsItsLatestRevisionAndCoAuthors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(loaded.Revisions) != 2 || loaded.LatestRevision.ID != latest.ID {
-		t.Fatalf("want 2 revisions with #%d latest, got %+v", latest.ID, loaded.LatestRevision)
+	if len(loaded.Revisions) != 3 || loaded.LatestRevision.ID != latest.ID {
+		t.Fatalf("want the first revision plus 2 more, with #%d latest, got %+v", latest.ID, loaded.LatestRevision)
 	}
 	if loaded.LatestRevision.User.ID != helpers[0].ID {
 		t.Fatalf("latest revision should be credited to whoever wrote it")
