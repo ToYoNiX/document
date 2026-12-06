@@ -46,7 +46,7 @@ func TestAnEditAddsARevisionAndKeepsTheOldOne(t *testing.T) {
 	doc := client.Create(factories.Document.For("user", author).Attach("tags", old))
 	first := latestRevision(t, client.Context(), doc)
 
-	client.ActingAs(&author).Get(documentURL(doc)+"/edit").AssertOK().AssertProp("document.latest_revision.id", first.ID)
+	client.ActingAs(&author).Get(documentURL(doc)+"/edit").AssertOK().AssertInertia("Documents/Edit").AssertProp("document.latest_revision.id", first.ID)
 	client.ActingAs(&author).Put(documentURL(doc), edit("Revised", first.ID, "frontend")).AssertRedirect(documentURL(doc))
 
 	client.AssertDatabaseCount("document_revisions", 2)
