@@ -65,7 +65,7 @@ func TestADocumentShowsItsWholeThreadOldestFirst(t *testing.T) {
 		AssertPropMissing("comments.2")
 }
 
-func TestOnlyTheAuthorOrAnAdminMayEditADocument(t *testing.T) {
+func TestOnlyTheAuthorMayEditADocumentNotAnAdmin(t *testing.T) {
 	client := tests.New(t)
 	author := client.Create(factories.User)
 	doc := client.Create(factories.Document.For("user", author))
@@ -73,8 +73,8 @@ func TestOnlyTheAuthorOrAnAdminMayEditADocument(t *testing.T) {
 	admin := client.Create(factories.User.State(factories.Admin))
 
 	client.ActingAs(&author).Get(documentURL(doc)).AssertProp("canEdit", true)
-	client.ActingAs(&admin).Get(documentURL(doc)).AssertProp("canEdit", true)
-	client.ActingAs(&reader).Get(documentURL(doc)).AssertProp("canEdit", false)
+	client.ActingAs(&admin).Get(documentURL(doc)).AssertProp("canEdit", false).AssertProp("canManageCoAuthors", false)
+	client.ActingAs(&reader).Get(documentURL(doc)).AssertProp("canEdit", false).AssertProp("canManageCoAuthors", false)
 }
 
 func TestAMissingDocumentIsNotFound(t *testing.T) {

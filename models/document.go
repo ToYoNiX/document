@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 )
 
 type Document struct {
@@ -22,8 +23,34 @@ type Document struct {
 	LatestRevision *DocumentRevision  `json:"latest_revision,omitzero" model:"has_one,of_many=latest"`
 }
 
+// UpdateDocument lets the original author and co-authors edit, admins
+// included. Being an admin grants no rights over other people's documents.
 func UpdateDocument(document *Document) auth.Ability[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.IsAdmin || user.ID == document.UserID)
+	return func(ctx context.Context, user *User) error {
+		if user.ID == document.UserID {
+			return nil
+		}
+
+		coAuthor, err := IsCoAuthor(ctx, document, user.ID)
+		if err != nil {
+			return err
+		}
+
+		return auth.Allow(coAuthor)
 	}
+}
+
+// ManageCoAuthors is for the original author alone, admin or not, so nobody
+// can grant themselves edit access to someone else's document.
+func ManageCoAuthors(document *Document) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.ID == document.UserID)
+	}
+}
+
+func IsCoAuthor(ctx context.Context, document *Document, userID int64) (bool, error) {
+	return db.Table("document_user").
+		Where("document_id", "=", document.ID).
+		Where("user_id", "=", userID).
+		Exists(ctx)
 }
