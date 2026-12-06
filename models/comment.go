@@ -31,3 +31,9 @@ func UpdateComment(comment *Comment) auth.Ability[User] {
 		return auth.Allow(user.ID == comment.UserID && comment.DeletedAt == nil)
 	}
 }
+
+func DeleteComment() auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.IsAdmin)
+	}
+}

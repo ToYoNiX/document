@@ -66,7 +66,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func manageable(r *web.Request) (models.Document, error) {
-	document, err := model.FromRoute[models.Document](r, "document")
+	document, err := models.DocumentFromRoute(r)
 	if err != nil {
 		return document, err
 	}
