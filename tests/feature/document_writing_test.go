@@ -55,7 +55,7 @@ func TestAnEditAddsARevisionAndKeepsTheOldOne(t *testing.T) {
 		t.Fatalf("latest revision is %+v", latest)
 	}
 	client.AssertDatabaseMissing("document_tag", db.Values{"document_id": doc.ID, "tag_id": old.ID})
-	client.ActingAs(&author).Get(documentURL(doc)+"/revisions").AssertProp("revisions.0.title", "Revised").
+	client.ActingAs(&author).Get(documentURL(doc)+"/revisions").AssertInertia("Documents/History").AssertProp("revisions.0.title", "Revised").
 		AssertProp("revisions.1.id", first.ID)
 }
 

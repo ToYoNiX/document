@@ -58,7 +58,9 @@ func TestADocumentShowsItsWholeThreadOldestFirst(t *testing.T) {
 
 	client.ActingAs(&reader).Get(documentURL(doc)).
 		AssertOK().
+		AssertInertia("Documents/Show").
 		AssertProp("document.user.id", doc.UserID).
+		AssertProp("document.latest_revision.user.id", doc.UserID).
 		AssertProp("comments.0.id", question.ID).
 		AssertProp("comments.0.user.id", question.UserID).
 		AssertProp("comments.1.id", reply.ID).
