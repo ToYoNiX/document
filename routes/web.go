@@ -26,8 +26,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 
 		route.Resource("documents", routing.Resource{
-			Index: documents.Index,
-			Show:  documents.Show,
+			Index:  documents.Index,
+			Create: documents.Create,
+			Store:  documents.Store,
+			Show:   documents.Show,
+			Edit:   documents.Edit,
+			Update: documents.Update,
 		})
 
 		route.Get("/users", users.Index).Name("users.index")
