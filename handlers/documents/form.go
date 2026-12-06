@@ -27,8 +27,7 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
-// save writes the document and replaces its tags in one transaction. Tag names
-// are normalised and created on first use, so writers can add new ones.
+// save creates any new tag names on first use, so writers can add their own.
 func (f *Form) save(ctx context.Context, document *models.Document) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		document.Title, document.Body = f.Title, f.Body
@@ -41,29 +40,20 @@ func (f *Form) save(ctx context.Context, document *models.Document) error {
 			return err
 		}
 
-		ids := make([]int64, 0, len(f.Tags))
-		for _, name := range tagNames(f.Tags) {
+		ids := []int64{}
+		for _, name := range f.Tags {
+			name = strings.ToLower(strings.TrimSpace(name))
 			tag, _, err := model.FirstOrCreate[models.Tag](ctx, db.Values{"name": name}, nil)
 			if err != nil {
 				return err
 			}
-			ids = append(ids, tag.ID)
+			if !slices.Contains(ids, tag.ID) {
+				ids = append(ids, tag.ID)
+			}
 		}
 
 		_, err := model.Sync(ctx, document, "tags", ids)
 
 		return err
 	})
-}
-
-func tagNames(raw []string) []string {
-	var names []string
-	for _, tag := range raw {
-		name := strings.ToLower(strings.TrimSpace(tag))
-		if name != "" && !slices.Contains(names, name) {
-			names = append(names, name)
-		}
-	}
-
-	return names
 }
