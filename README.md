@@ -1,34 +1,49 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+![Document](.github/screenshots.png)
 
-## About Laravel
+# Document
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+A small internal app for writing down **why** decisions were made, and keeping that reasoning around.
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+Each decision is a Markdown document with tags. Every save adds a revision, so the full history stays readable. Anyone can discuss a document in threaded comments. There's no sign-up: an admin creates every account. Nothing is ever hard-deleted. Admins can hide a document or a comment, and replies to a hidden comment stay in place.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Built with [Laravel for Go](https://laravel.com/go), Inertia, React and Postgres.
 
-## Learning Laravel
+## Run it
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+You need Docker. Put [`compose.yaml`](compose.yaml) on the server, and next to it a `.env` file:
 
-## Code of Conduct
+```ini
+# Generate with: docker run --rm ghcr.io/toyonix/document ./app key:generate --show
+APP_KEY=
+APP_URL=https://document.example.com
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=change-me
+DB_PASSWORD=change-me-too
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```sh
+docker compose up -d
+```
 
-## Security Vulnerabilities
+The app listens on port 8000 (`PORT` changes it). It runs the migrations and creates the admin account on start. Log in with `ADMIN_EMAIL` and add everyone else from **Users**.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+`ghcr.io/toyonix/document:latest` is always the `main` branch.
+
+## Develop
+
+The [Nix flake](flake.nix) provides Go, Node and the Laravel CLI.
+
+```sh
+nix develop
+docker compose up -d postgres
+cp .env.example .env    # then set ADMIN_EMAIL and ADMIN_PASSWORD
+laravel key:generate
+laravel migrate && laravel db:seed
+npm ci && npm run dev   # http://localhost:8000
+```
+
+Run the tests with `go test ./...`.
 
 ## License
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+[MIT](LICENSE)
