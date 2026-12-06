@@ -10,4 +10,5 @@ var All = []db.Migration{
 	{Name: "2026_12_06_085104_create_tags_table", Run: createTagsTable},
 	{Name: "2026_12_06_085134_create_documents_table", Run: createDocumentsTable},
 	{Name: "2026_12_06_085158_create_document_tag_table", Run: createDocumentTagTable},
+	{Name: "2026_12_06_085225_create_comments_table", Run: createCommentsTable},
 }
