@@ -1,3 +1,5 @@
+// Package bootstrap wires the app together: routes, middleware, database,
+// commands and services.
 package bootstrap
 
 import (
@@ -24,6 +26,7 @@ import (
 	"app/services"
 )
 
+// Options configures the app. main runs it and tests boot it.
 func Options() laravel.Options {
 	return laravel.Options{
 		Routes: laravel.Routes{
@@ -32,7 +35,7 @@ func Options() laravel.Options {
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
-		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

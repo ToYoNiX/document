@@ -2,6 +2,8 @@ package models
 
 import "time"
 
+// DocumentRevision is one saved version of a document's title and body.
+// Revisions are never changed or removed.
 type DocumentRevision struct {
 	ID         int64     `json:"id"`
 	DocumentID int64     `json:"document_id"`

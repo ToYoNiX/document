@@ -1,7 +1,9 @@
+// Package migrations changes the database schema, one forward-only step at a time.
 package migrations
 
 import "go.laravel.com/db"
 
+// All lists every migration in the order it runs.
 var All = []db.Migration{
 	{Name: "0001_01_01_000000_create_users_table", Run: createUsersTable},
 	{Name: "0001_01_01_000001_create_cache_table", Run: createCacheTable},

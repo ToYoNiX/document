@@ -17,6 +17,7 @@ import (
 
 var errStale = errors.New("documents: edit is based on an old revision")
 
+// Form is the title, body and tags of a new document or an edit.
 type Form struct {
 	Title          string   `json:"title"`
 	Body           string   `json:"body"`
@@ -24,6 +25,7 @@ type Form struct {
 	BaseRevisionID int64    `json:"base_revision_id"`
 }
 
+// Rules caps the title at 255 characters and a document at 10 tags.
 func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Title, rule.Required, rule.Max(255)),

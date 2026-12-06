@@ -1,3 +1,4 @@
+// Package coauthors lets a document's original author add and remove co-authors.
 package coauthors
 
 import (
@@ -10,14 +11,18 @@ import (
 	"app/models"
 )
 
+// NewCoAuthor is the form for adding a co-author.
 type NewCoAuthor struct {
 	UserID int64 `json:"user_id"`
 }
 
+// Rules requires a user.
 func (f *NewCoAuthor) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.UserID, rule.Required))
 }
 
+// Store adds an active user other than the author as a co-author. Adding
+// someone who already is one changes nothing.
 func Store(r *web.Request) *web.Response {
 	document, err := manageable(r)
 	if err != nil {
@@ -47,6 +52,7 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("documents.show", "document", &document)
 }
 
+// Destroy removes a co-author.
 func Destroy(r *web.Request) *web.Response {
 	document, err := manageable(r)
 	if err != nil {

@@ -1,3 +1,4 @@
+// Package deactivations lets admins deactivate and reactivate accounts.
 package deactivations
 
 import (
@@ -11,10 +12,12 @@ import (
 	"app/models"
 )
 
+// Store deactivates a user.
 func Store(r *web.Request) *web.Response {
 	return setDeactivatedAt(r, new(time.Now()))
 }
 
+// Destroy reactivates a user.
 func Destroy(r *web.Request) *web.Response {
 	return setDeactivatedAt(r, nil)
 }

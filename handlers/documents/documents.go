@@ -1,3 +1,4 @@
+// Package documents lists, shows, writes and deletes documents.
 package documents
 
 import (
@@ -13,10 +14,12 @@ import (
 	"app/models"
 )
 
+// Filter narrows the document list to one tag.
 type Filter struct {
 	Tag string `json:"tag"`
 }
 
+// Index lists documents, most recently updated first, 20 to a page.
 func Index(r *web.Request) *web.Response {
 	filter, err := r.Query[Filter]()
 	if err != nil {
@@ -39,6 +42,7 @@ func Index(r *web.Request) *web.Response {
 	})
 }
 
+// Show renders a document with its comment thread and what the viewer may do.
 func Show(r *web.Request) *web.Response {
 	document, err := models.DocumentFromRoute(r)
 	if err != nil {
@@ -98,10 +102,12 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Documents/Show", props)
 }
 
-func Create(r *web.Request) *web.Response {
+// Create renders the new-document form.
+func Create(_ *web.Request) *web.Response {
 	return inertia.Render("Documents/Create")
 }
 
+// Store creates a document with its first revision.
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Form]()
 	if err != nil {
@@ -117,6 +123,7 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("documents.show", "document", &document)
 }
 
+// Edit renders the edit form for the author or a co-author.
 func Edit(r *web.Request) *web.Response {
 	document, err := editable(r)
 	if err != nil {
@@ -130,6 +137,7 @@ func Edit(r *web.Request) *web.Response {
 	return inertia.Render("Documents/Edit", inertia.Props{"document": document})
 }
 
+// Update saves a new revision. Edits based on an old revision are rejected.
 func Update(r *web.Request) *web.Response {
 	document, err := editable(r)
 	if err != nil {
@@ -161,6 +169,7 @@ func editable(r *web.Request) (models.Document, error) {
 	return document, auth.Authorize(r, models.UpdateDocument(&document))
 }
 
+// Destroy hides a document from everyone. Only admins can.
 func Destroy(r *web.Request) *web.Response {
 	document, err := models.DocumentFromRoute(r)
 	if err != nil {

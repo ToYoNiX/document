@@ -1,3 +1,4 @@
+// Package comments handles posting and editing comments, and admins deleting them.
 package comments
 
 import (
@@ -13,15 +14,18 @@ import (
 	"app/models"
 )
 
+// Form is a new comment or an edit to one. A ParentID makes it a reply.
 type Form struct {
 	Body     string `json:"body"`
 	ParentID *int64 `json:"parent_id"`
 }
 
+// Rules requires a body of at most 10,000 characters.
 func (f *Form) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Body, rule.Required, rule.Max(10000)))
 }
 
+// Store posts a comment, or a reply to a comment on the same document.
 func Store(r *web.Request) *web.Response {
 	document, err := models.DocumentFromRoute(r)
 	if err != nil {
@@ -59,6 +63,7 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("documents.show", "document", &document)
 }
 
+// Update replaces a comment's body and marks it edited.
 func Update(r *web.Request) *web.Response {
 	comment, err := model.FromRoute[models.Comment](r, "comment")
 	if err != nil {

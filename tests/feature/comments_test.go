@@ -3,6 +3,7 @@ package feature_test
 import (
 	"fmt"
 	"net/url"
+	"strconv"
 	"testing"
 
 	"go.laravel.com/db"
@@ -28,17 +29,17 @@ func TestAnyoneCanCommentAndReplyToAnyDepth(t *testing.T) {
 	question := client.Create(factories.Comment.For("document", doc).For("user", asker))
 	answer := client.Create(factories.Comment.For("document", doc).For("parent", question))
 
-	client.ActingAs(&asker).Post(commentsURL(doc), url.Values{"body": {"Why not plain HTTP?"}}).
+	client.ActingAs(&asker).Post(commentsURL(doc), url.Values{fieldBody: {"Why not plain HTTP?"}}).
 		AssertRedirect(documentURL(doc))
 	client.ActingAs(&answerer).Post(commentsURL(doc), url.Values{
-		"body": {"Polling killed the API."}, "parent_id": {fmt.Sprint(answer.ID)},
+		fieldBody: {"Polling killed the API."}, fieldParentID: {strconv.FormatInt(answer.ID, 10)},
 	}).AssertRedirect(documentURL(doc))
 
 	client.AssertDatabaseHas("comments", db.Values{
-		"document_id": doc.ID, "user_id": asker.ID, "parent_id": nil, "body": "Why not plain HTTP?",
+		fieldDocumentID: doc.ID, fieldUserID: asker.ID, fieldParentID: nil, fieldBody: "Why not plain HTTP?",
 	})
 	client.AssertDatabaseHas("comments", db.Values{
-		"document_id": doc.ID, "user_id": answerer.ID, "parent_id": answer.ID, "body": "Polling killed the API.",
+		fieldDocumentID: doc.ID, fieldUserID: answerer.ID, fieldParentID: answer.ID, fieldBody: "Polling killed the API.",
 	})
 }
 
@@ -48,12 +49,12 @@ func TestARepliesParentMustBeOnTheSameDocument(t *testing.T) {
 	doc := client.Create(factories.Document)
 	elsewhere := client.Create(factories.Comment)
 
-	for _, parent := range []string{fmt.Sprint(elsewhere.ID), "999999"} {
-		client.ActingAs(&user).From(documentURL(doc)).Post(commentsURL(doc), url.Values{"body": {"hi"}, "parent_id": {parent}}).
-			AssertRedirectBackWithErrors("parent_id")
+	for _, parent := range []string{strconv.FormatInt(elsewhere.ID, 10), "999999"} {
+		client.ActingAs(&user).From(documentURL(doc)).Post(commentsURL(doc), url.Values{fieldBody: {"hi"}, fieldParentID: {parent}}).
+			AssertRedirectBackWithErrors(fieldParentID)
 	}
-	client.ActingAs(&user).From(documentURL(doc)).Post(commentsURL(doc), url.Values{"body": {""}}).
-		AssertRedirectBackWithErrors("body")
+	client.ActingAs(&user).From(documentURL(doc)).Post(commentsURL(doc), url.Values{fieldBody: {""}}).
+		AssertRedirectBackWithErrors(fieldBody)
 	client.AssertDatabaseCount("comments", 1)
 }
 
@@ -62,10 +63,10 @@ func TestPeopleCanEditTheirOwnCommentsAndItShowsAsEdited(t *testing.T) {
 	author := client.Create(factories.User)
 	comment := client.Create(factories.Comment.For("user", author))
 
-	client.ActingAs(&author).Put(commentURL(comment), url.Values{"body": {"Clarified"}}).
+	client.ActingAs(&author).Put(commentURL(comment), url.Values{fieldBody: {"Clarified"}}).
 		AssertRedirect(fmt.Sprintf("/documents/%d", comment.DocumentID))
 
-	client.AssertDatabaseHas("comments", db.Values{"id": comment.ID, "body": "Clarified"})
+	client.AssertDatabaseHas("comments", db.Values{"id": comment.ID, fieldBody: "Clarified"})
 	client.AssertDatabaseMissing("comments", db.Values{"id": comment.ID, "edited_at": nil})
 }
 
@@ -75,7 +76,7 @@ func TestNobodyElseCanEditAComment(t *testing.T) {
 	admin := client.Create(factories.User.State(factories.Admin))
 	comment := client.Create(factories.Comment)
 
-	client.ActingAs(&other).Put(commentURL(comment), url.Values{"body": {"Words in your mouth"}}).AssertForbidden()
-	client.ActingAs(&admin).Put(commentURL(comment), url.Values{"body": {"Words in your mouth"}}).AssertForbidden()
-	client.AssertDatabaseHas("comments", db.Values{"id": comment.ID, "body": comment.Body, "edited_at": nil})
+	client.ActingAs(&other).Put(commentURL(comment), url.Values{fieldBody: {"Words in your mouth"}}).AssertForbidden()
+	client.ActingAs(&admin).Put(commentURL(comment), url.Values{fieldBody: {"Words in your mouth"}}).AssertForbidden()
+	client.AssertDatabaseHas("comments", db.Values{"id": comment.ID, fieldBody: comment.Body, "edited_at": nil})
 }

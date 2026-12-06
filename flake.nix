@@ -45,6 +45,11 @@
             pkgs.nodejs_24
             pkgs.postgresql_17 # psql client; the server runs via compose.yaml
             (laravelCli pkgs)
+            # Linters that CI runs too.
+            pkgs.golangci-lint
+            pkgs.gitleaks
+            pkgs.actionlint
+            pkgs.shellcheck
           ];
           shellHook = ''
             export LARAVEL_CLI_DISABLE_UPDATE=1

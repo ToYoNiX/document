@@ -2,6 +2,7 @@ package models
 
 import "time"
 
+// Tag groups documents by topic.
 type Tag struct {
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`

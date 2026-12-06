@@ -7,6 +7,8 @@ import (
 	"go.laravel.com/auth"
 )
 
+// User is an account. Deactivated users can't log in but stay credited on
+// what they wrote.
 type User struct {
 	ID              int64      `json:"id"`
 	Name            string     `json:"name"`
@@ -23,10 +25,12 @@ type User struct {
 	Comments  []Comment  `json:"comments,omitzero" model:"has_many"`
 }
 
+// CurrentUser returns the logged-in user, or nil for a guest.
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
 }
 
+// ManageUsers lets admins list users and create accounts.
 func ManageUsers() auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
 		return auth.Allow(user.IsAdmin)
