@@ -20,3 +20,10 @@ var Document = factory.New(func(fake *factory.Faker) models.Document {
 var Comment = factory.New(func(fake *factory.Faker) models.Comment {
 	return models.Comment{Body: fake.Paragraph()}
 }).For("document", Document).For("user", User)
+
+var Revision = factory.New(func(fake *factory.Faker) models.DocumentRevision {
+	return models.DocumentRevision{
+		Title: fake.Sentence(),
+		Body:  fake.Paragraph(),
+	}
+}).For("document", Document).For("user", User)
