@@ -1,17 +1,19 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import CoAuthors from '@/components/CoAuthors';
 import CommentThread from '@/components/CommentThread';
 import Markdown from '@/components/Markdown';
 import Person from '@/components/Person';
 import TagPill from '@/components/TagPill';
 import { ago } from '@/lib/time';
-import type { Comment, Document } from '@/types';
+import type { Comment, Document, User } from '@/types';
 
 interface Props {
     document: Document;
     comments: Comment[];
     canEdit: boolean;
     canManageCoAuthors: boolean;
+    coAuthorCandidates?: User[];
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -23,7 +25,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function Show({ document, comments, canEdit }: Props) {
+export default function Show({ document, comments, canEdit, coAuthorCandidates }: Props) {
     const { user } = usePage().props;
     const revision = document.latest_revision;
 
@@ -82,10 +84,7 @@ export default function Show({ document, comments, canEdit }: Props) {
                     <div className="panel flex flex-col gap-5 p-4">
                         <Section title="Author">{document.user && <Person user={document.user} />}</Section>
                         <Section title="Co-authors">
-                            {document.co_authors?.map((coAuthor) => (
-                                <Person key={coAuthor.id} user={coAuthor} />
-                            ))}
-                            {!document.co_authors?.length && <p className="text-sm text-zinc-500">None yet.</p>}
+                            <CoAuthors document={document} candidates={coAuthorCandidates} />
                         </Section>
                         <Section title="Details">
                             <dl className="grid grid-cols-2 gap-1 text-sm">

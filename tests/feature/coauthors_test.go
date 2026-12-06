@@ -78,3 +78,17 @@ func TestOnlyActiveUsersOtherThanTheAuthorCanBeAdded(t *testing.T) {
 	}
 	client.AssertDatabaseCount("document_user", 0)
 }
+
+func TestOnlyTheAuthorGetsActiveUsersToPickCoAuthorsFrom(t *testing.T) {
+	client := tests.New(t)
+	author := client.Create(factories.User)
+	helper := client.Create(factories.User)
+	former := client.Create(factories.User)
+	deactivate(t, client.Context(), &former)
+	doc := client.Create(factories.Document.For("user", author))
+
+	client.ActingAs(&author).Get(documentURL(doc)).
+		AssertProp("coAuthorCandidates.0.id", helper.ID).
+		AssertPropMissing("coAuthorCandidates.1")
+	client.ActingAs(&helper).Get(documentURL(doc)).AssertPropMissing("coAuthorCandidates")
+}
