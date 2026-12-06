@@ -1,6 +1,11 @@
 package models
 
-import "time"
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/auth"
+)
 
 type Comment struct {
 	ID         int64      `json:"id"`
@@ -17,4 +22,12 @@ type Comment struct {
 	User     *User     `json:"user,omitzero" model:"belongs_to"`
 	Parent   *Comment  `json:"parent,omitzero" model:"belongs_to"`
 	Replies  []Comment `json:"replies,omitzero" model:"has_many,foreign_key=parent_id"`
+}
+
+// UpdateComment lets people edit only their own comments, never a deleted one.
+// Admins can't edit anyone's words.
+func UpdateComment(comment *Comment) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.ID == comment.UserID && comment.DeletedAt == nil)
+	}
 }
