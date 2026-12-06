@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/deactivations"
 	"app/handlers/documents"
 	"app/handlers/sessions"
 	"app/handlers/users"
@@ -36,6 +37,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/users", users.Index).Name("users.index")
 		route.Post("/users", users.Store)
+		route.Post("/users/{user}/deactivation", deactivations.Store).Name("users.deactivate")
+		route.Delete("/users/{user}/deactivation", deactivations.Destroy).Name("users.reactivate")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

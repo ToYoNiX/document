@@ -32,3 +32,15 @@ func ManageUsers() auth.Ability[User] {
 		return auth.Allow(user.IsAdmin)
 	}
 }
+
+// DeactivateUser stops admins from deactivating themselves, so another admin
+// always has to do it and the last admin can't lock everyone out.
+func DeactivateUser(target *User) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		if user.ID == target.ID {
+			return auth.Deny("You can't deactivate your own account.")
+		}
+
+		return auth.Allow(user.IsAdmin)
+	}
+}
