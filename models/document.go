@@ -1,6 +1,11 @@
 package models
 
-import "time"
+import (
+	"context"
+	"time"
+
+	"go.laravel.com/auth"
+)
 
 type Document struct {
 	ID        int64     `json:"id"`
@@ -13,4 +18,10 @@ type Document struct {
 	User     *User     `json:"user,omitzero" model:"belongs_to"`
 	Tags     []Tag     `json:"tags,omitzero" model:"belongs_to_many"`
 	Comments []Comment `json:"comments,omitzero" model:"has_many"`
+}
+
+func UpdateDocument(document *Document) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.IsAdmin || user.ID == document.UserID)
+	}
 }
