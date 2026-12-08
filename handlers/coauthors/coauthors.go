@@ -14,15 +14,19 @@ import (
 // NewCoAuthor is the form for adding a co-author.
 type NewCoAuthor struct {
 	UserID int64 `json:"user_id"`
+
+	author int64
 }
 
-const notAnActiveOtherUser = "Choose an active user other than the original author."
-
-// Rules requires an active user.
+// Rules requires an active user other than the document's author.
 func (f *NewCoAuthor) Rules() validation.Rules {
+	others := func(q *model.Builder[models.User]) *model.Builder[models.User] {
+		return q.Scope(models.Active).Where("id", "!=", f.author)
+	}
+
 	return validation.For(f, rule.Field(&f.UserID,
 		rule.Required,
-		model.Exists[models.User]().WhereGroup(models.Active).Message(notAnActiveOtherUser),
+		model.Exists[models.User]().WhereGroup(others).Message("Choose an active user other than the original author."),
 	))
 }
 
@@ -34,13 +38,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[NewCoAuthor]()
-	if err != nil {
+	form := NewCoAuthor{author: document.UserID}
+	if err := r.ValidateInto(&form); err != nil {
 		return web.Fail(err)
-	}
-
-	if form.UserID == document.UserID {
-		return web.Invalid("user_id", notAnActiveOtherUser)
 	}
 
 	already, err := models.IsCoAuthor(r, &document, form.UserID)
