@@ -47,16 +47,19 @@ func (f *NewToken) Rules(r *web.Request) (validation.Rules, error) {
 
 // Index lists the user's own tokens, revoked and expired ones included.
 func Index(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
-
-	tokens, err := model.Query[models.AccessToken]().WhereEq("user_id", user.ID).Latest("id").Get(r)
+	tokens, err := model.Query[models.AccessToken]().WhereEq("user_id", models.CurrentUser(r).ID).Latest("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
+	now := date.Now(r)
+	for i := range tokens {
+		tokens[i].Usable = tokens[i].IsUsable(now)
+	}
+
 	return inertia.Render("AccessTokens/Index", inertia.Props{
 		"tokens":      tokens,
-		"permissions": models.PermissionsFor(user),
+		"permissions": models.PermissionOptions,
 		"mcpUrl":      config.From(r).App.URL + "/api/mcp",
 	})
 }

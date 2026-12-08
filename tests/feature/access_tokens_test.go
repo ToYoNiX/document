@@ -62,12 +62,8 @@ func TestTokensCanOnlyGrantWhatTheirOwnerCanDo(t *testing.T) {
 		AssertRedirectBackWithErrors("name", "permissions", fieldExpiry)
 	client.AssertDatabaseEmpty("access_tokens")
 
-	client.ActingAs(&member).Get("/access-tokens").AssertInertiaMatches(func(props *webtest.JSON) {
-		props.Missing("permissions.6").Etc()
-	})
-	client.ActingAs(&admin).Get("/access-tokens").AssertInertiaMatches(func(props *webtest.JSON) {
-		props.Equals("permissions.8.permission", string(models.UsersManage)).Etc()
-	})
+	issueToken(client, admin, models.UsersManage)
+	client.AssertDatabaseCount("access_tokens", 1)
 }
 
 func TestTokensExpireAfterTheChosenPeriodOrNever(t *testing.T) {

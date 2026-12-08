@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import Avatar from '@/components/Avatar';
 import Brand from '@/components/Brand';
+import { role } from '@/components/Person';
 import ThemeToggle from '@/components/ThemeToggle';
 
 function NavLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
@@ -62,7 +63,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         <Avatar user={user} size="md" />
                         <div className="min-w-0 flex-1 text-sm leading-tight">
                             <p className="truncate font-semibold">{user.name}</p>
-                            <p className="text-xs text-zinc-500">{user.is_admin ? 'admin' : 'member'}</p>
+                            <p className="text-xs text-zinc-500">{role(user)}</p>
                         </div>
                         <ThemeToggle />
                         <Link

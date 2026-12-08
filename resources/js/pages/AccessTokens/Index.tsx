@@ -12,11 +12,10 @@ const expiries = [
 ] as const;
 
 function status(token: AccessToken) {
-    if (token.revoked_at) return { label: `Revoked ${ago(token.revoked_at)}`, usable: false };
-    if (!token.expires_at) return { label: 'Never expires', usable: true };
-    if (new Date(token.expires_at) <= new Date()) return { label: `Expired ${ago(token.expires_at)}`, usable: false };
+    if (token.revoked_at) return `Revoked ${ago(token.revoked_at)}`;
+    if (!token.expires_at) return 'Never expires';
 
-    return { label: `Expires ${ago(token.expires_at)}`, usable: true };
+    return `${token.usable ? 'Expires' : 'Expired'} ${ago(token.expires_at)}`;
 }
 
 function CopyBlock({ label, text }: { label: string; text: string }) {
@@ -69,6 +68,8 @@ export default function Index({
     mcpUrl: string;
 }) {
     const { token } = usePage().flash;
+    const { user } = usePage().props;
+    const grantable = permissions.filter((option) => !option.admin_only || user?.is_admin);
     const granted = (accessToken: AccessToken) =>
         permissions.filter((option) => accessToken.permissions.includes(option.permission));
 
@@ -86,7 +87,8 @@ export default function Index({
             <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
                 <div className="panel divide-y divide-zinc-200 dark:divide-zinc-800">
                     {tokens.map((accessToken) => {
-                        const { label: state, usable } = status(accessToken);
+                        const state = status(accessToken);
+                        const { usable } = accessToken;
 
                         return (
                             <div key={accessToken.id} className={`flex gap-4 p-4 ${usable ? '' : 'opacity-60'}`}>
@@ -139,7 +141,7 @@ export default function Index({
 
                             <fieldset className="flex flex-col gap-2">
                                 <legend className="mb-1 text-sm font-semibold">The agent may</legend>
-                                {permissions.map((option) => (
+                                {grantable.map((option) => (
                                     <label key={option.permission} className="flex gap-2 text-sm">
                                         <input
                                             name="permissions[]"

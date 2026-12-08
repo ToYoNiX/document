@@ -75,9 +75,9 @@ func TestOnlyTheAuthorMayEditADocumentNotAnAdmin(t *testing.T) {
 	reader := client.Create(factories.User)
 	admin := client.Create(factories.User.State(factories.Admin))
 
-	client.ActingAs(&author).Get(documentURL(doc)).AssertProp("canEdit", true)
-	client.ActingAs(&admin).Get(documentURL(doc)).AssertProp("canEdit", false).AssertProp("canManageCoAuthors", false)
-	client.ActingAs(&reader).Get(documentURL(doc)).AssertProp("canEdit", false).AssertProp("canManageCoAuthors", false)
+	client.ActingAs(&author).Get(documentURL(doc) + "/edit").AssertOK()
+	client.ActingAs(&admin).Get(documentURL(doc) + "/edit").AssertForbidden()
+	client.ActingAs(&reader).Get(documentURL(doc) + "/edit").AssertForbidden()
 }
 
 func TestAMissingDocumentIsNotFound(t *testing.T) {

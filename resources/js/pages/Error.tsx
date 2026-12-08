@@ -17,7 +17,7 @@ export default function Error({ error }: Props) {
                 </span>
                 <p className="text-sm">{error.message}</p>
             </div>
-            <Link href="/documents" className="text-sm text-indigo-600 hover:underline dark:text-indigo-400">
+            <Link href="/documents" className="link text-sm">
                 Back to documents
             </Link>
         </div>

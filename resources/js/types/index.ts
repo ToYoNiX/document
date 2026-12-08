@@ -59,6 +59,7 @@ export interface PermissionOption {
     permission: Permission;
     label: string;
     description: string;
+    admin_only: boolean;
 }
 
 export interface AccessToken {
@@ -69,6 +70,7 @@ export interface AccessToken {
     last_used_at: string | null;
     revoked_at: string | null;
     created_at: string;
+    usable: boolean;
 }
 
 export interface Paginated<T> {

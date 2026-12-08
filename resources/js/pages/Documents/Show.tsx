@@ -12,8 +12,6 @@ import type { Comment, Document, User } from '@/types';
 interface Props {
     document: Document;
     comments: Comment[];
-    canEdit: boolean;
-    canManageCoAuthors: boolean;
     coAuthorCandidates?: User[];
 }
 
@@ -26,8 +24,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function Show({ document, comments, canEdit, coAuthorCandidates }: Props) {
+export default function Show({ document, comments, coAuthorCandidates }: Props) {
     const { user } = usePage().props;
+    const canEdit = user?.id === document.user_id || document.co_authors?.some((coAuthor) => coAuthor.id === user?.id);
     const revision = document.latest_revision;
 
     function destroy() {
