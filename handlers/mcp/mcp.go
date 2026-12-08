@@ -199,12 +199,6 @@ func (t tool) request(ctx context.Context, input map[string]any) (string, map[st
 	if err != nil {
 		return "", nil, err
 	}
-	query := link.Query()
-	for name := range input {
-		if !query.Has(name) && !query.Has(name+"[]") {
-			delete(input, name)
-		}
-	}
 	link.RawQuery = ""
 
 	return link.String(), input, nil
