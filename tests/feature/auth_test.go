@@ -26,7 +26,7 @@ func TestUsersCanLogInAndOut(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 
-	client.Post("/login", url.Values{"email": {user.Email}, "password": {"password"}}).
+	client.Post("/login", url.Values{fieldEmail: {user.Email}, fieldPassword: {factoryPassword}}).
 		AssertRedirect("/").
 		AssertAuthenticated()
 
@@ -37,20 +37,20 @@ func TestAWrongPasswordIsRejected(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 
-	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"nope"}}).
-		AssertRedirectBackWithErrors("email").
+	client.From("/login").Post("/login", url.Values{fieldEmail: {user.Email}, fieldPassword: {"nope"}}).
+		AssertRedirectBackWithErrors(fieldEmail).
 		AssertGuest()
 }
 
 func TestLoginIsThrottledAfterFiveFailures(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	wrong := url.Values{"email": {user.Email}, "password": {"nope"}}
+	wrong := url.Values{fieldEmail: {user.Email}, fieldPassword: {"nope"}}
 	for range 5 {
 		client.From("/login").Post("/login", wrong)
 	}
 
-	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"password"}}).
-		AssertInvalidMessage("email", "Too many login attempts. Please try again later.").
+	client.From("/login").Post("/login", url.Values{fieldEmail: {user.Email}, fieldPassword: {factoryPassword}}).
+		AssertInvalidMessage(fieldEmail, "Too many login attempts. Please try again later.").
 		AssertGuest()
 }

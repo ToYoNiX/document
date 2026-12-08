@@ -11,7 +11,8 @@ import (
 	"app/handlers/mcp"
 )
 
-func API(route *routing.Router, cfg *config.Config) {
+// API registers the JSON routes under /api.
+func API(route *routing.Router, _ *config.Config) {
 	route.Get("/version", version)
 	route.Middleware(auth.Via(accesstokens.User)).Handle("/mcp", mcp.Handler())
 }

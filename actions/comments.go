@@ -13,17 +13,21 @@ import (
 	"app/models"
 )
 
-var ErrParentElsewhere = errors.New("You can only reply to a comment on this document.")
+// ErrParentElsewhere rejects a reply to a comment on another document.
+var ErrParentElsewhere = errors.New("replies must be to a comment on the same document")
 
+// CommentDraft is a new comment or an edit to one. A ParentID makes it a reply.
 type CommentDraft struct {
 	Body     string `json:"body"`
 	ParentID *int64 `json:"parent_id"`
 }
 
+// Rules requires a body of at most 10,000 characters.
 func (f *CommentDraft) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Body, rule.Required, rule.Max(10000)))
 }
 
+// PostComment adds author's comment, or reply, to document.
 func PostComment(ctx context.Context, document *models.Document, author int64, f CommentDraft) (models.Comment, error) {
 	if f.ParentID != nil {
 		onThisDocument, err := model.Query[models.Comment]().
@@ -48,6 +52,7 @@ func PostComment(ctx context.Context, document *models.Document, author int64, f
 	return comment, model.Create(ctx, &comment)
 }
 
+// EditComment replaces a comment's body and marks it edited.
 func EditComment(ctx context.Context, comment *models.Comment, body string) error {
 	return model.Update(ctx, comment, db.Values{"body": body, "edited_at": date.Now(ctx)})
 }

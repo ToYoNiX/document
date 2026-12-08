@@ -1,3 +1,4 @@
+// Package models defines the database models and who may do what with them.
 package models
 
 import (
@@ -8,6 +9,7 @@ import (
 	"go.laravel.com/model"
 )
 
+// Comment is a comment on a document. A reply points at its parent.
 type Comment struct {
 	ID         int64      `json:"id"`
 	DocumentID int64      `json:"document_id"`
@@ -56,6 +58,7 @@ func UpdateComment(comment *Comment) auth.Ability[User] {
 	}
 }
 
+// DeleteComment lets admins delete any comment.
 func DeleteComment() auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
 		return auth.Allow(user.IsAdmin)

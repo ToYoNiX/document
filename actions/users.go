@@ -14,6 +14,7 @@ import (
 	"app/models"
 )
 
+// NewUser is the form for creating an account.
 type NewUser struct {
 	Name     string `json:"name"`
 	Email    string `json:"email" transform:"lowercase"`
@@ -21,6 +22,7 @@ type NewUser struct {
 	IsAdmin  bool   `json:"is_admin"`
 }
 
+// Rules requires a name, an unused email and a password of at least 8 characters.
 func (f *NewUser) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
@@ -29,6 +31,7 @@ func (f *NewUser) Rules() validation.Rules {
 	)
 }
 
+// CreateUser creates an account with a hashed password.
 func CreateUser(ctx context.Context, f NewUser) (models.User, error) {
 	password, err := hash.Make(ctx, f.Password)
 	if err != nil {
@@ -40,6 +43,7 @@ func CreateUser(ctx context.Context, f NewUser) (models.User, error) {
 	return user, model.Create(ctx, &user)
 }
 
+// SetDeactivated stops or restores user's ability to log in.
 func SetDeactivated(ctx context.Context, user *models.User, deactivated bool) error {
 	var at *time.Time
 	if deactivated {

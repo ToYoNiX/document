@@ -1,3 +1,5 @@
+// Package actions holds the writes that both the web app and MCP agents
+// perform, so each runs the same code either way.
 package actions
 
 import (
@@ -9,8 +11,10 @@ import (
 	"app/models"
 )
 
-var ErrCannotCoAuthor = errors.New("Choose an active user other than the original author.")
+// ErrCannotCoAuthor rejects deactivated people and the original author.
+var ErrCannotCoAuthor = errors.New("co-authors must be active and not the original author")
 
+// AddCoAuthor lets user edit document. Adding an existing co-author is a no-op.
 func AddCoAuthor(ctx context.Context, document *models.Document, user *models.User) error {
 	if user.DeactivatedAt != nil || user.ID == document.UserID {
 		return ErrCannotCoAuthor

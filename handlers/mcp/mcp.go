@@ -16,6 +16,8 @@ import (
 	"app/models"
 )
 
+// Handler serves MCP over stateless streamable HTTP, building each request a
+// server with only the tools the caller's token grants.
 func Handler() http.Handler {
 	return sdk.NewStreamableHTTPHandler(func(r *http.Request) *sdk.Server {
 		return server(models.CurrentUser(r.Context()))

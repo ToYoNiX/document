@@ -6,6 +6,7 @@ import (
 	"app/models"
 )
 
+// User makes a verified member whose password is "password".
 var User = factory.New(func(fake *factory.Faker) models.User {
 	return models.User{
 		Name:            fake.Name(),
@@ -15,10 +16,12 @@ var User = factory.New(func(fake *factory.Faker) models.User {
 	}
 })
 
+// Unverified is a User state for an account with an unverified email.
 func Unverified(_ *factory.Faker, user *models.User) {
 	user.EmailVerifiedAt = nil
 }
 
+// Admin is a User state for an administrator.
 func Admin(_ *factory.Faker, user *models.User) {
 	user.IsAdmin = true
 }

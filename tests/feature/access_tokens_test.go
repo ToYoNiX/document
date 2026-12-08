@@ -17,10 +17,13 @@ import (
 	"app/tests"
 )
 
+// aWeek is the expiry most tests' tokens use.
+const aWeek = "week"
+
 // issueToken creates a token through the page people use and returns the
 // plain token, which only the page right after creating it shows.
 func issueToken(client *laraveltest.Client, user models.User, permissions ...models.Permission) string {
-	form := url.Values{"name": {"Claude"}, "expiry": {"week"}}
+	form := url.Values{fieldName: {"Claude"}, fieldExpiry: {aWeek}}
 	for _, permission := range permissions {
 		form.Add("permissions[]", string(permission))
 	}
@@ -53,10 +56,10 @@ func TestTokensCanOnlyGrantWhatTheirOwnerCanDo(t *testing.T) {
 	admin := client.Create(factories.User.State(factories.Admin))
 
 	client.ActingAs(&member).From("/access-tokens").Post("/access-tokens", url.Values{
-		"name": {"Claude"}, "expiry": {"week"}, "permissions[]": {string(models.DocumentsRead), string(models.UsersManage)},
+		fieldName: {"Claude"}, fieldExpiry: {aWeek}, "permissions[]": {string(models.DocumentsRead), string(models.UsersManage)},
 	}).AssertRedirectBackWithErrors("permissions.1")
-	client.ActingAs(&member).From("/access-tokens").Post("/access-tokens", url.Values{"name": {""}, "expiry": {"forever"}}).
-		AssertRedirectBackWithErrors("name", "permissions", "expiry")
+	client.ActingAs(&member).From("/access-tokens").Post("/access-tokens", url.Values{fieldName: {""}, fieldExpiry: {"forever"}}).
+		AssertRedirectBackWithErrors("name", "permissions", fieldExpiry)
 	client.AssertDatabaseEmpty("access_tokens")
 
 	client.ActingAs(&member).Get("/access-tokens").AssertInertiaMatches(func(props *webtest.JSON) {
@@ -73,17 +76,17 @@ func TestTokensExpireAfterTheChosenPeriodOrNever(t *testing.T) {
 	now := time.Date(2026, 1, 31, 9, 0, 0, 0, time.UTC)
 	client.TravelTo(now)
 
-	for _, expiry := range []string{"day", "week", "month", "never"} {
+	for _, expiry := range []string{"day", aWeek, "month", "never"} {
 		client.ActingAs(&user).Post("/access-tokens", url.Values{
-			"name": {expiry}, "expiry": {expiry}, "permissions[]": {string(models.DocumentsRead)},
+			fieldName: {expiry}, fieldExpiry: {expiry}, "permissions[]": {string(models.DocumentsRead)},
 		}).AssertRedirect("/access-tokens")
 	}
 
 	want := map[string]*time.Time{
-		"day": new(now.AddDate(0, 0, 1)), "week": new(now.AddDate(0, 0, 7)), "month": new(now.AddDate(0, 1, 0)), "never": nil,
+		"day": new(now.AddDate(0, 0, 1)), aWeek: new(now.AddDate(0, 0, 7)), "month": new(now.AddDate(0, 1, 0)), "never": nil,
 	}
 	for name, expiresAt := range want {
-		client.AssertDatabaseHas("access_tokens", db.Values{"name": name, "expires_at": expiresAt})
+		client.AssertDatabaseHas("access_tokens", db.Values{fieldName: name, "expires_at": expiresAt})
 	}
 }
 

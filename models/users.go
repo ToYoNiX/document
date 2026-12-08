@@ -13,12 +13,14 @@ type Users struct {
 	auth.ModelUsers[User]
 }
 
+// Find returns an active user by ID.
 func (Users) Find(ctx context.Context, id string) (*User, error) {
 	user, err := model.Query[User]().WhereNull("deactivated_at").Find(ctx, id)
 
 	return auth.Found(&user, err)
 }
 
+// FindForLogin returns an active user by email.
 func (Users) FindForLogin(ctx context.Context, email string) (*User, error) {
 	user, err := model.Query[User]().WhereNull("deactivated_at").Where("email", "=", email).First(ctx)
 

@@ -1,3 +1,5 @@
+// Package accesstokens lets people manage the tokens their agents use, and
+// authenticates agents by them.
 package accesstokens
 
 import (
@@ -20,15 +22,18 @@ import (
 	"app/models"
 )
 
+// NewToken names a token and picks what it grants and when it expires.
 type NewToken struct {
 	Name        string              `json:"name"`
 	Permissions []models.Permission `json:"permissions"`
 	Expiry      string              `json:"expiry"`
 }
 
+// Rules only lets people grant what they can do themselves.
 func (f *NewToken) Rules(r *web.Request) (validation.Rules, error) {
-	var grantable []models.Permission
-	for _, option := range models.PermissionsFor(models.CurrentUser(r)) {
+	options := models.PermissionsFor(models.CurrentUser(r))
+	grantable := make([]models.Permission, 0, len(options))
+	for _, option := range options {
 		grantable = append(grantable, option.Permission)
 	}
 
@@ -39,6 +44,7 @@ func (f *NewToken) Rules(r *web.Request) (validation.Rules, error) {
 	), nil
 }
 
+// Index lists the user's own tokens, revoked and expired ones included.
 func Index(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 
@@ -54,6 +60,7 @@ func Index(r *web.Request) *web.Response {
 	})
 }
 
+// Store creates a token and flashes it, the only time it is ever shown.
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[NewToken]()
 	if err != nil {

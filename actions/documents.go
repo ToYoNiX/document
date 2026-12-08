@@ -16,8 +16,10 @@ import (
 	"app/models"
 )
 
+// ErrStaleRevision rejects an edit based on a revision that is no longer the latest.
 var ErrStaleRevision = errors.New("documents: edit is based on an old revision")
 
+// DocumentDraft is the title, body and tags of a new document or an edit.
 type DocumentDraft struct {
 	Title          string   `json:"title"`
 	Body           string   `json:"body"`
@@ -25,6 +27,7 @@ type DocumentDraft struct {
 	BaseRevisionID int64    `json:"base_revision_id"`
 }
 
+// Rules caps the title at 255 characters and a document at 10 tags.
 func (f *DocumentDraft) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Title, rule.Required, rule.Max(255)),
@@ -87,6 +90,7 @@ func SaveDocument(ctx context.Context, document *models.Document, author int64, 
 	})
 }
 
+// DeleteDocument hides a document from everyone without removing it.
 func DeleteDocument(ctx context.Context, document *models.Document) error {
 	return model.Update(ctx, document, db.Values{"deleted_at": date.Now(ctx)})
 }

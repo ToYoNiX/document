@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 )
 
+// AccessToken lets an agent act as its owner, within the permissions granted.
 type AccessToken struct {
 	ID          int64                 `json:"id"`
 	UserID      int64                 `json:"user_id"`
@@ -24,10 +25,13 @@ type AccessToken struct {
 	User *User `json:"user,omitzero" model:"belongs_to"`
 }
 
+// IsUsable reports whether the token is neither revoked nor expired at now.
 func (t *AccessToken) IsUsable(now time.Time) bool {
 	return t.RevokedAt == nil && (t.ExpiresAt == nil || now.Before(*t.ExpiresAt))
 }
 
+// Grants reports whether the token allows permission. A nil token, as for
+// people in a browser, grants nothing.
 func (t *AccessToken) Grants(permission Permission) bool {
 	return t != nil && slices.Contains(t.Permissions.V, permission)
 }
@@ -36,6 +40,7 @@ func (t *AccessToken) Grants(permission Permission) bool {
 // behalf. It never widens what the owner may do: the usual policies still run.
 type Permission string
 
+// The permissions a token can grant.
 const (
 	DocumentsRead   Permission = "documents:read"
 	DocumentsCreate Permission = "documents:create"
@@ -48,6 +53,7 @@ const (
 	UsersManage     Permission = "users:manage"
 )
 
+// PermissionOption describes a permission on the token form.
 type PermissionOption struct {
 	Permission  Permission `json:"permission"`
 	Label       string     `json:"label"`

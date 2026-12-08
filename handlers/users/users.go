@@ -1,3 +1,4 @@
+// Package users lets admins list everyone and create accounts.
 package users
 
 import (
@@ -10,6 +11,7 @@ import (
 	"app/models"
 )
 
+// Index lists every user, deactivated ones included.
 func Index(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.ManageUsers()); err != nil {
 		return web.Fail(err)
@@ -23,6 +25,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Users/Index", inertia.Props{"users": users})
 }
 
+// Store creates an account.
 func Store(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.ManageUsers()); err != nil {
 		return web.Fail(err)

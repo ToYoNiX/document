@@ -1,3 +1,4 @@
+// Package routes declares the HTTP routes and broadcast channels.
 package routes
 
 import (
@@ -18,7 +19,8 @@ import (
 	"app/handlers/users"
 )
 
-func Web(route *routing.Router, cfg *config.Config) {
+// Web registers the browser routes.
+func Web(route *routing.Router, _ *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store)

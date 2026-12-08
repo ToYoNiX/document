@@ -1,3 +1,4 @@
+// Package sessions logs people in and out.
 package sessions
 
 import (
@@ -12,12 +13,14 @@ import (
 	"go.laravel.com/web"
 )
 
+// Login is the login form.
 type Login struct {
 	Email    string `json:"email" transform:"lowercase"`
 	Password string `json:"password"`
 	Remember bool   `json:"remember"`
 }
 
+// Rules requires an email address and a password.
 func (f *Login) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Email, rule.Required, rule.Email),
@@ -25,10 +28,13 @@ func (f *Login) Rules() validation.Rules {
 	)
 }
 
-func Create(r *web.Request) *web.Response {
+// Create renders the login page.
+func Create(_ *web.Request) *web.Response {
 	return inertia.Render("Auth/Login")
 }
 
+// Store logs a user in. Five failed attempts a minute for one email and IP
+// locks that pair out until the minute is up.
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Login]()
 	if err != nil {
@@ -57,6 +63,7 @@ func Store(r *web.Request) *web.Response {
 	return auth.RedirectIntendedRoute("home")
 }
 
+// Destroy logs the user out.
 func Destroy(r *web.Request) *web.Response {
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)

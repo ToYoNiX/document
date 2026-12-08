@@ -9,12 +9,13 @@ import (
 
 func tags(ctx context.Context) error {
 	now := time.Now()
+	names := []string{"backend", "frontend", "devops"}
+	rows := make([]db.Values, 0, len(names))
+	for _, name := range names {
+		rows = append(rows, db.Values{"name": name, "created_at": now, "updated_at": now})
+	}
 
-	_, err := db.Table("tags").InsertOrIgnore(ctx,
-		db.Values{"name": "backend", "created_at": now, "updated_at": now},
-		db.Values{"name": "frontend", "created_at": now, "updated_at": now},
-		db.Values{"name": "devops", "created_at": now, "updated_at": now},
-	)
+	_, err := db.Table("tags").InsertOrIgnore(ctx, rows...)
 
 	return err
 }

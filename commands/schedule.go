@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/schedule"
 )
 
-func Schedule(ctx context.Context, s *schedule.Schedule) {
+// Schedule registers the recurring tasks.
+func Schedule(_ context.Context, s *schedule.Schedule) {
 	s.Command("inspire").Hourly()
 }
