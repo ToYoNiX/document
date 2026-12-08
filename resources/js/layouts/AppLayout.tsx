@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import Avatar from '@/components/Avatar';
+import Brand from '@/components/Brand';
 import ThemeToggle from '@/components/ThemeToggle';
 
 function NavLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
@@ -17,7 +18,7 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
 
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage();
-    const { name, user, tags = [] } = props;
+    const { user, tags = [] } = props;
     const path = url.split('?')[0];
     const activeTag = new URLSearchParams(url.split('?')[1]).get('tag');
 
@@ -25,10 +26,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <div className="flex min-h-screen">
             <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col gap-1 border-r border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
                 <Link href="/documents" className="mb-4 flex items-center gap-2 px-3 pt-2 font-bold">
-                    <span className="flex size-6 items-center justify-center rounded-md bg-indigo-600 text-xs text-white">
-                        D
-                    </span>
-                    {name}
+                    <Brand />
                 </Link>
                 <NavLink href="/documents" active={path === '/documents' && !activeTag}>
                     Documents

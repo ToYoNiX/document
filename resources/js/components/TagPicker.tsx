@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { pillStyle } from '@/components/TagPill';
 
 export default function TagPicker({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
     const { tags = [] } = usePage().props;
@@ -26,10 +27,7 @@ export default function TagPicker({ value, onChange }: { value: string[]; onChan
         <div className="group relative">
             <div className="input flex flex-wrap items-center gap-1.5 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
                 {value.map((tag) => (
-                    <span
-                        key={tag}
-                        className="flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
-                    >
+                    <span key={tag} className={`${pillStyle} flex items-center gap-1`}>
                         {tag}
                         <button
                             type="button"

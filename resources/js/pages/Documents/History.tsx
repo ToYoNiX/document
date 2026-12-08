@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import Markdown from '@/components/Markdown';
 import Person from '@/components/Person';
 import type { Document, Revision } from '@/types';
@@ -14,19 +15,13 @@ export default function History({ document, revisions }: Props) {
     return (
         <>
             <Head title={`History of ${title}`} />
-            <nav className="mb-3 text-xs text-zinc-500">
-                <Link href="/documents" className="text-indigo-600 hover:underline dark:text-indigo-400">
-                    Documents
-                </Link>{' '}
-                /{' '}
-                <Link
-                    href={`/documents/${document.id}`}
-                    className="text-indigo-600 hover:underline dark:text-indigo-400"
-                >
-                    {title}
-                </Link>{' '}
-                / History
-            </nav>
+            <Breadcrumbs
+                links={[
+                    ['/documents', 'Documents'],
+                    [`/documents/${document.id}`, title],
+                ]}
+                current="History"
+            />
             <h1 className="text-2xl font-bold">History</h1>
             <p className="mb-6 text-sm text-zinc-500">
                 {revisions.length} {revisions.length === 1 ? 'revision' : 'revisions'}. Nothing here can be edited or
