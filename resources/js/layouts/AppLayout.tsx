@@ -36,6 +36,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <NavLink href="/documents/create" active={path === '/documents/create'}>
                     New document
                 </NavLink>
+                <NavLink href="/access-tokens" active={path === '/access-tokens'}>
+                    MCP tokens
+                </NavLink>
                 {user?.is_admin && (
                     <NavLink href="/users" active={path === '/users'}>
                         Users

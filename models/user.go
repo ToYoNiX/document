@@ -21,6 +21,10 @@ type User struct {
 
 	Documents []Document `json:"documents,omitzero" model:"has_many"`
 	Comments  []Comment  `json:"comments,omitzero" model:"has_many"`
+
+	// Token is the access token an agent authenticated with, nil for people
+	// using the app in a browser.
+	Token *AccessToken `json:"-" db:"-"`
 }
 
 func CurrentUser(ctx context.Context) *User {

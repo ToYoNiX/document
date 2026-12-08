@@ -1,12 +1,16 @@
 package coauthors
 
 import (
+	"errors"
+
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -29,19 +33,20 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user, err := model.Query[models.User]().WhereNull("deactivated_at").Find(r, form.UserID)
-	if err != nil || user.ID == document.UserID {
-		return web.Invalid("user_id", "Choose an active user other than the original author.")
+	user, err := model.Find[models.User](r, form.UserID)
+	if db.IsNotFound(err) {
+		return web.Invalid("user_id", actions.ErrCannotCoAuthor.Error())
 	}
-
-	already, err := models.IsCoAuthor(r, &document, user.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !already {
-		if err := model.Attach(r, &document, "co_authors", user.ID); err != nil {
-			return web.Fail(err)
-		}
+
+	err = actions.AddCoAuthor(r, &document, &user)
+	if errors.Is(err, actions.ErrCannotCoAuthor) {
+		return web.Invalid("user_id", err.Error())
+	}
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	return web.RedirectRoute("documents.show", "document", &document)

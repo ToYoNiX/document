@@ -1,26 +1,15 @@
 package comments
 
 import (
-	"time"
+	"errors"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
-
-type Form struct {
-	Body     string `json:"body"`
-	ParentID *int64 `json:"parent_id"`
-}
-
-func (f *Form) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Body, rule.Required, rule.Max(10000)))
-}
 
 func Store(r *web.Request) *web.Response {
 	document, err := models.DocumentFromRoute(r)
@@ -28,31 +17,16 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[Form]()
+	form, err := r.Validate[actions.CommentDraft]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if form.ParentID != nil {
-		onThisDocument, err := model.Query[models.Comment]().
-			WhereEq("id", *form.ParentID).
-			WhereEq("document_id", document.ID).
-			Exists(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if !onThisDocument {
-			return web.Invalid("parent_id", "You can only reply to a comment on this document.")
-		}
+	_, err = actions.PostComment(r, &document, models.CurrentUser(r).ID, form)
+	if errors.Is(err, actions.ErrParentElsewhere) {
+		return web.Invalid("parent_id", err.Error())
 	}
-
-	comment := models.Comment{
-		DocumentID: document.ID,
-		UserID:     models.CurrentUser(r).ID,
-		ParentID:   form.ParentID,
-		Body:       form.Body,
-	}
-	if err := model.Create(r, &comment); err != nil {
+	if err != nil {
 		return web.Fail(err)
 	}
 
@@ -69,20 +43,18 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[Form]()
+	form, err := r.Validate[actions.CommentDraft]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if err := model.Update(r, &comment, db.Values{"body": form.Body, "edited_at": time.Now()}); err != nil {
+	if err := actions.EditComment(r, &comment, form.Body); err != nil {
 		return web.Fail(err)
 	}
 
 	return web.RedirectRoute("documents.show", "document", comment.DocumentID)
 }
 
-// Destroy marks the comment deleted rather than removing it, so the replies
-// under it keep their place in the thread.
 func Destroy(r *web.Request) *web.Response {
 	comment, err := model.FromRoute[models.Comment](r, "comment")
 	if err != nil {
@@ -93,10 +65,8 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if comment.DeletedAt == nil {
-		if err := model.Update(r, &comment, db.Values{"deleted_at": time.Now()}); err != nil {
-			return web.Fail(err)
-		}
+	if err := actions.DeleteComment(r, &comment); err != nil {
+		return web.Fail(err)
 	}
 
 	return web.RedirectRoute("documents.show", "document", comment.DocumentID)

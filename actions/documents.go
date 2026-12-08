@@ -1,4 +1,4 @@
-package documents
+package actions
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -15,16 +16,16 @@ import (
 	"app/models"
 )
 
-var errStale = errors.New("documents: edit is based on an old revision")
+var ErrStaleRevision = errors.New("documents: edit is based on an old revision")
 
-type Form struct {
+type DocumentDraft struct {
 	Title          string   `json:"title"`
 	Body           string   `json:"body"`
 	Tags           []string `json:"tags"`
 	BaseRevisionID int64    `json:"base_revision_id"`
 }
 
-func (f *Form) Rules() validation.Rules {
+func (f *DocumentDraft) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Title, rule.Required, rule.Max(255)),
 		rule.Field(&f.Body, rule.Required),
@@ -32,12 +33,12 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
-// save adds a revision when the title or body changed and replaces the tags,
-// in one transaction. An edit must be based on the latest revision: the
-// document row is locked so two writers saving at once can't both pass the
-// check. Revision IDs are compared rather than timestamps, which lose their
-// microseconds on a round trip through the browser.
-func (f *Form) save(ctx context.Context, document *models.Document, author int64) error {
+// SaveDocument adds a revision by author when the title or body changed and
+// replaces the tags, in one transaction. An edit must be based on the latest
+// revision: the document row is locked so two writers saving at once can't
+// both pass the check. Revision IDs are compared rather than timestamps,
+// which lose their microseconds on a round trip through the browser.
+func SaveDocument(ctx context.Context, document *models.Document, author int64, f DocumentDraft) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		var latest models.DocumentRevision
 		if document.ID == 0 {
@@ -54,7 +55,7 @@ func (f *Form) save(ctx context.Context, document *models.Document, author int64
 				return err
 			}
 			if latest.ID != f.BaseRevisionID {
-				return errStale
+				return ErrStaleRevision
 			}
 		}
 
@@ -84,4 +85,8 @@ func (f *Form) save(ctx context.Context, document *models.Document, author int64
 
 		return err
 	})
+}
+
+func DeleteDocument(ctx context.Context, document *models.Document) error {
+	return model.Update(ctx, document, db.Values{"deleted_at": date.Now(ctx)})
 }
