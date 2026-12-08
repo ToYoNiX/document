@@ -17,20 +17,22 @@ import (
 type Form struct {
 	Body     string `json:"body"`
 	ParentID *int64 `json:"parent_id"`
+
+	document int64
 }
 
 // Rules requires a body of at most 10,000 characters. A reply must answer a
 // comment on the same document.
-func (f *Form) Rules(r *web.Request) (validation.Rules, error) {
+func (f *Form) Rules() validation.Rules {
 	rules := []validation.FieldRules{rule.Field(&f.Body, rule.Required, rule.Max(10000))}
 
-	if document, err := r.PathInt("document"); err == nil {
+	if f.document != 0 {
 		rules = append(rules, rule.Field(&f.ParentID,
-			model.Exists[models.Comment]().Where("document_id", document).Message("You can only reply to a comment on this document."),
+			model.Exists[models.Comment]().Where("document_id", f.document).Message("You can only reply to a comment on this document."),
 		))
 	}
 
-	return validation.For(f, rules...), nil
+	return validation.For(f, rules...)
 }
 
 // Store posts a comment, or a reply to a comment on the same document.
@@ -40,8 +42,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[Form]()
-	if err != nil {
+	form := Form{document: document.ID}
+	if err := r.ValidateInto(&form); err != nil {
 		return web.Fail(err)
 	}
 

@@ -54,7 +54,7 @@ func Web(route *routing.Router, _ *config.Config) {
 		route.Delete("/access-tokens/{token}", accesstokens.Destroy).Name("access-tokens.destroy")
 
 		route.Get("/users", users.Index).Name("users.index")
-		route.Post("/users", users.Store)
+		route.Post("/users", users.Store).Name("users.store")
 		route.Post("/users/{user}/deactivation", deactivations.Store).Name("users.deactivate")
 		route.Delete("/users/{user}/deactivation", deactivations.Destroy).Name("users.reactivate")
 	})

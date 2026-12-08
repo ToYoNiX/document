@@ -44,14 +44,15 @@ func server(user *models.User) *sdk.Server {
 	return server
 }
 
-// tool is one of the app's routes offered to agents. Arguments named like a
-// {parameter} in the path fill it in; the rest are the request's input.
+// tool is one of the app's named routes offered to agents. Arguments named
+// like one of the route's parameters fill it in; the rest are the request's
+// input.
 type tool struct {
 	name        string
 	description string
 	permission  models.Permission
 	method      string
-	path        string
+	route       string
 	params      []param
 }
 
@@ -70,8 +71,6 @@ const (
 	boolean = "boolean"
 )
 
-const documentPath = "/documents/{document}"
-
 var (
 	documentParam = param{"document", integer, "the document's id", true}
 	commentParam  = param{"comment", integer, "the comment's id", true}
@@ -83,53 +82,53 @@ var (
 
 var tools = []tool{
 	{"list_documents", "List documents, recently changed first, 20 per page.",
-		models.DocumentsRead, http.MethodGet, "/documents", []param{
+		models.DocumentsRead, http.MethodGet, "documents.index", []param{
 			{"tag", text, "only documents with this tag", false},
 			{"page", integer, "page number, from 1", false},
 		}},
 	{"get_document", "Read a document: its latest revision (whose id is the base_revision_id for update_document), tags, authors, comments, and, for its author, the people who can be added as co-authors.",
-		models.DocumentsRead, http.MethodGet, documentPath, []param{documentParam}},
+		models.DocumentsRead, http.MethodGet, "documents.show", []param{documentParam}},
 	{"list_revisions", "List every saved revision of a document, newest first.",
-		models.DocumentsRead, http.MethodGet, "/documents/{document}/revisions", []param{documentParam}},
+		models.DocumentsRead, http.MethodGet, "documents.revisions", []param{documentParam}},
 	{"create_document", "Write a new document. You become its author.",
-		models.DocumentsCreate, http.MethodPost, "/documents", []param{titleParam, bodyParam, tagsParam}},
+		models.DocumentsCreate, http.MethodPost, "documents.store", []param{titleParam, bodyParam, tagsParam}},
 	{"update_document", "Save a new revision of a document you author or co-author. Fails if someone saved a newer revision since base_revision_id.",
-		models.DocumentsUpdate, http.MethodPut, documentPath, []param{
+		models.DocumentsUpdate, http.MethodPut, "documents.update", []param{
 			documentParam,
 			{"base_revision_id", integer, "the id of the latest revision, from get_document", true},
 			titleParam, bodyParam, tagsParam,
 		}},
 	{"delete_document", "Delete a document for everyone.",
-		models.DocumentsDelete, http.MethodDelete, documentPath, []param{documentParam}},
+		models.DocumentsDelete, http.MethodDelete, "documents.destroy", []param{documentParam}},
 	{"add_comment", "Comment on a document, or reply to one of its comments.",
-		models.CommentsCreate, http.MethodPost, "/documents/{document}/comments", []param{
+		models.CommentsCreate, http.MethodPost, "documents.comments.store", []param{
 			documentParam, bodyParam,
 			{"parent_id", integer, "the comment to reply to", false},
 		}},
 	{"edit_comment", "Rewrite one of your own comments. It shows as edited.",
-		models.CommentsUpdate, http.MethodPut, "/comments/{comment}", []param{commentParam, bodyParam}},
+		models.CommentsUpdate, http.MethodPut, "comments.update", []param{commentParam, bodyParam}},
 	{"delete_comment", "Delete a comment. Its replies stay, under a [deleted] placeholder.",
-		models.CommentsDelete, http.MethodDelete, "/comments/{comment}", []param{commentParam}},
+		models.CommentsDelete, http.MethodDelete, "comments.destroy", []param{commentParam}},
 	{"add_co_author", "Let someone edit a document you wrote. get_document lists who can be added.",
-		models.CoAuthorsManage, http.MethodPost, "/documents/{document}/co-authors", []param{
+		models.CoAuthorsManage, http.MethodPost, "documents.co-authors.store", []param{
 			documentParam,
 			{"user_id", integer, "the id of the person to add", true},
 		}},
 	{"remove_co_author", "Stop a co-author from editing a document you wrote.",
-		models.CoAuthorsManage, http.MethodDelete, "/documents/{document}/co-authors/{user}", []param{documentParam, userParam}},
+		models.CoAuthorsManage, http.MethodDelete, "documents.co-authors.destroy", []param{documentParam, userParam}},
 	{"list_users", "List every account, deactivated ones included.",
-		models.UsersManage, http.MethodGet, "/users", nil},
+		models.UsersManage, http.MethodGet, "users.index", nil},
 	{"create_user", "Create an account. There is no sign-up, so this is how people join.",
-		models.UsersManage, http.MethodPost, "/users", []param{
+		models.UsersManage, http.MethodPost, "users.store", []param{
 			{"name", text, "", true},
 			{"email", text, "", true},
 			{"password", text, "a temporary password of at least 8 characters", true},
 			{"is_admin", boolean, "", false},
 		}},
 	{"deactivate_user", "Stop someone from logging in. Everything they wrote stays.",
-		models.UsersManage, http.MethodPost, "/users/{user}/deactivation", []param{userParam}},
+		models.UsersManage, http.MethodPost, "users.deactivate", []param{userParam}},
 	{"reactivate_user", "Let a deactivated person log in again.",
-		models.UsersManage, http.MethodDelete, "/users/{user}/deactivation", []param{userParam}},
+		models.UsersManage, http.MethodDelete, "users.reactivate", []param{userParam}},
 }
 
 func (t tool) schema() map[string]any {
@@ -169,18 +168,12 @@ func (t tool) call(ctx context.Context, req *sdk.CallToolRequest) (*sdk.CallTool
 		}
 	}
 
-	path := t.path
-	for name, value := range input {
-		if placeholder := "{" + name + "}"; strings.Contains(path, placeholder) {
-			path = strings.ReplaceAll(path, placeholder, url.PathEscape(fmt.Sprint(value)))
-			delete(input, name)
-		}
-	}
-	if strings.Contains(path, "{") {
-		return failed(fmt.Errorf("missing an argument for %s", path)), nil
+	target, input, err := t.request(ctx, input)
+	if err != nil {
+		return failed(err), nil
 	}
 
-	props, err := visit(ctx, t.method, urls.To(ctx, path), input)
+	props, err := visit(ctx, t.method, target, input)
 	if err != nil {
 		return failed(err), nil
 	}
@@ -191,6 +184,24 @@ func (t tool) call(ctx context.Context, req *sdk.CallToolRequest) (*sdk.CallTool
 	}
 
 	return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: string(text)}}, StructuredContent: props}, nil
+}
+
+// request builds the tool's URL from its route. The route takes the
+// arguments that name its parameters and puts the rest in the query string,
+// which is where a GET wants them; anything else sends them as its body.
+func (t tool) request(ctx context.Context, input map[string]any) (string, map[string]any, error) {
+	target, err := urls.Route(ctx, t.route, urls.Params(input))
+	if err != nil || t.method == http.MethodGet {
+		return target, nil, err
+	}
+
+	link, err := url.Parse(target)
+	if err != nil {
+		return "", nil, err
+	}
+	link.RawQuery = ""
+
+	return link.String(), input, nil
 }
 
 func failed(err error) *sdk.CallToolResult {
@@ -238,18 +249,7 @@ func visit(ctx context.Context, method, target string, input map[string]any) (ma
 
 func send(ctx context.Context, method, target string, input map[string]any) (*httptest.ResponseRecorder, error) {
 	var body io.Reader = http.NoBody
-	if method == http.MethodGet {
-		link, err := url.Parse(target)
-		if err != nil {
-			return nil, err
-		}
-		query := link.Query()
-		for name, value := range input {
-			query.Set(name, fmt.Sprint(value))
-		}
-		link.RawQuery = query.Encode()
-		target = link.String()
-	} else {
+	if input != nil {
 		encoded, err := json.Marshal(input)
 		if err != nil {
 			return nil, err

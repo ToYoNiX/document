@@ -1,9 +1,9 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
+import Brand from '@/components/Brand';
+import { TextField } from '@/components/Field';
 import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Login() {
-    const { name } = usePage().props;
-
     return (
         <div className="flex min-h-screen items-center justify-center p-6">
             <Head title="Log in" />
@@ -12,10 +12,7 @@ export default function Login() {
             </div>
             <div className="panel w-full max-w-sm p-8">
                 <div className="mb-6 flex items-center gap-2 font-bold">
-                    <span className="flex size-7 items-center justify-center rounded-md bg-indigo-600 text-sm text-white">
-                        D
-                    </span>
-                    {name}
+                    <Brand large />
                 </div>
                 <h1 className="text-xl font-bold">Log in</h1>
                 <p className="mb-6 text-sm text-zinc-500">There's no sign-up. Ask an admin for an account.</p>
@@ -23,29 +20,21 @@ export default function Login() {
                 <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
                     {({ errors, processing }) => (
                         <>
-                            <label className="flex flex-col gap-1 text-sm font-medium">
-                                Email
-                                <input
-                                    name="email"
-                                    type="email"
-                                    autoComplete="username"
-                                    autoFocus
-                                    required
-                                    className="input"
-                                />
-                                {errors.email && <span className="font-normal text-red-600">{errors.email}</span>}
-                            </label>
-                            <label className="flex flex-col gap-1 text-sm font-medium">
-                                Password
-                                <input
-                                    name="password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    required
-                                    className="input"
-                                />
-                                {errors.password && <span className="font-normal text-red-600">{errors.password}</span>}
-                            </label>
+                            <TextField
+                                label="Email"
+                                name="email"
+                                type="email"
+                                autoComplete="username"
+                                autoFocus
+                                error={errors.email}
+                            />
+                            <TextField
+                                label="Password"
+                                name="password"
+                                type="password"
+                                autoComplete="current-password"
+                                error={errors.password}
+                            />
                             <label className="flex items-center gap-2 text-sm">
                                 <input name="remember" type="checkbox" value="1" className="accent-indigo-600" />
                                 Remember me

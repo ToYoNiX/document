@@ -1,6 +1,7 @@
 import { Form, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Avatar from '@/components/Avatar';
+import { FieldError } from '@/components/Field';
 import Markdown from '@/components/Markdown';
 import { ago } from '@/lib/time';
 import type { Comment } from '@/types';
@@ -36,7 +37,7 @@ function CommentForm(props: {
                         placeholder="Ask why, add context, or explain something…"
                         className="input"
                     />
-                    {errors.body && <p className="text-sm text-red-600">{errors.body}</p>}
+                    <FieldError message={errors.body} />
                     <div className="flex items-center justify-end gap-2">
                         <span className="mr-auto text-xs text-zinc-500">Markdown supported</span>
                         {props.onDone && (

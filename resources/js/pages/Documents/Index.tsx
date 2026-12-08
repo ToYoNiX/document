@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import Avatar from '@/components/Avatar';
+import Person from '@/components/Person';
 import TagPill from '@/components/TagPill';
 import { ago } from '@/lib/time';
 import type { Document, Paginated } from '@/types';
@@ -38,13 +38,7 @@ export default function Index({ documents, filter }: Props) {
                             {document.tags?.map((tag) => (
                                 <TagPill key={tag.id} name={tag.name} />
                             ))}
-                            {document.user && (
-                                <span className="flex items-center gap-1.5">
-                                    <Avatar user={document.user} />
-                                    {document.user.name}
-                                    {document.user.deactivated_at && ' (former)'}
-                                </span>
-                            )}
+                            {document.user && <Person user={document.user} />}
                         </div>
                     </Link>
                 ))}

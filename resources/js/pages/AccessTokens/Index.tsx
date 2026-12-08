@@ -1,5 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import Field, { FieldError, TextField } from '@/components/Field';
 import { ago } from '@/lib/time';
 import type { AccessToken, PermissionOption } from '@/types';
 
@@ -134,16 +135,7 @@ export default function Index({
                     {({ errors, processing }) => (
                         <>
                             <h2 className="font-bold">Create token</h2>
-                            <label className="flex flex-col gap-1 text-sm font-semibold">
-                                Name
-                                <input
-                                    name="name"
-                                    required
-                                    placeholder="Claude on my laptop"
-                                    className="input font-normal"
-                                />
-                                {errors.name && <span className="font-normal text-red-600">{errors.name}</span>}
-                            </label>
+                            <TextField label="Name" name="name" placeholder="Claude on my laptop" error={errors.name} />
 
                             <fieldset className="flex flex-col gap-2">
                                 <legend className="mb-1 text-sm font-semibold">The agent may</legend>
@@ -161,22 +153,18 @@ export default function Index({
                                         </span>
                                     </label>
                                 ))}
-                                {errors.permissions && (
-                                    <span className="text-sm text-red-600">{errors.permissions}</span>
-                                )}
+                                <FieldError message={errors.permissions} />
                             </fieldset>
 
-                            <label className="flex flex-col gap-1 text-sm font-semibold">
-                                Expires after
-                                <select name="expiry" defaultValue="month" className="input font-normal">
+                            <Field label="Expires after" error={errors.expiry}>
+                                <select name="expiry" defaultValue="month" className="input">
                                     {expiries.map(([value, label]) => (
                                         <option key={value} value={value}>
                                             {label}
                                         </option>
                                     ))}
                                 </select>
-                                {errors.expiry && <span className="font-normal text-red-600">{errors.expiry}</span>}
-                            </label>
+                            </Field>
 
                             <button type="submit" disabled={processing} className="btn btn-primary py-2">
                                 Create token

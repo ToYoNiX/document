@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import Field, { TextField } from '@/components/Field';
 import Markdown from '@/components/Markdown';
 import TagPicker from '@/components/TagPicker';
 import type { Document } from '@/types';
@@ -52,31 +53,31 @@ export default function Edit({ document }: { document?: Document }) {
                 </div>
             )}
 
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-                Title
-                <input
-                    value={data.title}
-                    onChange={(event) => setData('title', event.target.value)}
-                    required
-                    maxLength={255}
-                    className="input text-base font-normal"
-                />
-                {errors.title && <span className="font-normal text-red-600">{errors.title}</span>}
-            </label>
+            <TextField
+                label="Title"
+                value={data.title}
+                onChange={(event) => setData('title', event.target.value)}
+                maxLength={255}
+                className="text-base"
+                error={errors.title}
+            />
 
-            <div className="flex flex-col gap-1 text-sm font-semibold">
-                <span>
-                    Tags{' '}
-                    <span className="font-normal text-zinc-500">
-                        : pick existing ones or type a new one and press Enter
-                    </span>
-                </span>
+            <Field
+                as="div"
+                label={
+                    <>
+                        Tags{' '}
+                        <span className="font-normal text-zinc-500">
+                            : pick existing ones or type a new one and press Enter
+                        </span>
+                    </>
+                }
+                error={errors.tags}
+            >
                 <TagPicker value={data.tags} onChange={(tags) => setData('tags', tags)} />
-                {errors.tags && <span className="font-normal text-red-600">{errors.tags}</span>}
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1 text-sm font-semibold">
-                Body
+            <Field as="div" label="Body" error={errors.body}>
                 <div className="panel overflow-hidden">
                     <div className="flex gap-1 border-b border-zinc-200 bg-zinc-100 p-1.5 dark:border-zinc-800 dark:bg-zinc-800/50">
                         {(['write', 'preview'] as const).map((name) => (
@@ -96,16 +97,15 @@ export default function Edit({ document }: { document?: Document }) {
                             onChange={(event) => setData('body', event.target.value)}
                             rows={22}
                             required
-                            className="w-full resize-y bg-transparent p-4 font-mono text-sm font-normal outline-none"
+                            className="w-full resize-y bg-transparent p-4 font-mono text-sm outline-none"
                         />
                     ) : (
-                        <div className="min-h-96 p-6 font-normal">
+                        <div className="min-h-96 p-6">
                             <Markdown>{data.body || '_Nothing to preview yet._'}</Markdown>
                         </div>
                     )}
                 </div>
-                {errors.body && <span className="font-normal text-red-600">{errors.body}</span>}
-            </div>
+            </Field>
             {document && (
                 <p className="text-xs text-zinc-500">
                     Every save adds a revision. Older versions stay in the history and can't be changed.

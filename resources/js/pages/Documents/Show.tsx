@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import CoAuthors from '@/components/CoAuthors';
 import CommentThread from '@/components/CommentThread';
 import Markdown from '@/components/Markdown';
@@ -38,12 +39,7 @@ export default function Show({ document, comments, canEdit, canDelete, coAuthorC
     return (
         <>
             <Head title={revision?.title} />
-            <nav className="mb-3 text-xs text-zinc-500">
-                <Link href="/documents" className="text-indigo-600 hover:underline dark:text-indigo-400">
-                    Documents
-                </Link>{' '}
-                / {revision?.title}
-            </nav>
+            <Breadcrumbs links={[['/documents', 'Documents']]} current={revision?.title} />
 
             <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
                 <div className="min-w-0">
