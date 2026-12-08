@@ -7,6 +7,4 @@ import (
 )
 
 // Schedule registers the recurring tasks.
-func Schedule(_ context.Context, s *schedule.Schedule) {
-	s.Command("inspire").Hourly()
-}
+func Schedule(_ context.Context, _ *schedule.Schedule) {}
