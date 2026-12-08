@@ -22,7 +22,8 @@ COPY --from=assets /src/public/build ./public/build
 COPY --chown=10001 storage ./storage
 USER 10001
 
-ENV APP_ENV=production \
+ENV APP_NAME=Document \
+    APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     SERVER_HOST=0.0.0.0 \
