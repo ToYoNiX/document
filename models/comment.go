@@ -36,7 +36,5 @@ func UpdateComment(comment *Comment) auth.Ability[User] {
 
 // DeleteComment lets admins delete any comment.
 func DeleteComment() auth.Ability[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.IsAdmin)
-	}
+	return admin
 }

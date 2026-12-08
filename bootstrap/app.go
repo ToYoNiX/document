@@ -68,6 +68,12 @@ func share(r *web.Request) (inertia.Props, error) {
 	}
 
 	if models.CurrentUser(r) != nil {
+		canManageUsers, err := auth.Can(r, models.ManageUsers())
+		if err != nil {
+			return nil, err
+		}
+		props["canManageUsers"] = canManageUsers
+
 		props["tags"] = inertia.Lazy(func(ctx context.Context) ([]models.Tag, error) {
 			return model.Query[models.Tag]().OrderBy("name").Get(ctx)
 		})

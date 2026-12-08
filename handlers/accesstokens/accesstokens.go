@@ -32,7 +32,10 @@ type NewToken struct {
 
 // Rules only lets people grant what they can do themselves.
 func (f *NewToken) Rules(r *web.Request) (validation.Rules, error) {
-	options := models.PermissionsFor(models.CurrentUser(r))
+	options, err := models.GrantablePermissions(r)
+	if err != nil {
+		return validation.Rules{}, err
+	}
 	grantable := make([]models.Permission, 0, len(options))
 	for _, option := range options {
 		grantable = append(grantable, option.Permission)
@@ -47,16 +50,19 @@ func (f *NewToken) Rules(r *web.Request) (validation.Rules, error) {
 
 // Index lists the user's own tokens, revoked and expired ones included.
 func Index(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
+	tokens, err := model.Query[models.AccessToken]().WhereEq("user_id", models.CurrentUser(r).ID).Latest("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 
-	tokens, err := model.Query[models.AccessToken]().WhereEq("user_id", user.ID).Latest("id").Get(r)
+	permissions, err := models.GrantablePermissions(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("AccessTokens/Index", inertia.Props{
 		"tokens":      tokens,
-		"permissions": models.PermissionsFor(user),
+		"permissions": permissions,
 		"mcpUrl":      config.From(r).App.URL + "/api/mcp",
 	})
 }

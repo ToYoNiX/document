@@ -67,7 +67,5 @@ func DocumentFromRoute(r model.Request) (Document, error) {
 
 // DeleteDocument lets admins delete any document.
 func DeleteDocument() auth.Ability[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.IsAdmin)
-	}
+	return admin
 }

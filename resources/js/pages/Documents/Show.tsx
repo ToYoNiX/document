@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import CoAuthors from '@/components/CoAuthors';
 import CommentThread from '@/components/CommentThread';
@@ -13,6 +13,7 @@ interface Props {
     comments: Comment[];
     canEdit: boolean;
     canManageCoAuthors: boolean;
+    canDelete: boolean;
     coAuthorCandidates?: User[];
 }
 
@@ -25,8 +26,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function Show({ document, comments, canEdit, coAuthorCandidates }: Props) {
-    const { user } = usePage().props;
+export default function Show({ document, comments, canEdit, canDelete, coAuthorCandidates }: Props) {
     const revision = document.latest_revision;
 
     function destroy() {
@@ -74,7 +74,7 @@ export default function Show({ document, comments, canEdit, coAuthorCandidates }
                         <Link href={`/documents/${document.id}/revisions`} className="btn">
                             History
                         </Link>
-                        {user?.is_admin && (
+                        {canDelete && (
                             <button type="button" onClick={destroy} className="btn btn-danger">
                                 Delete document
                             </button>

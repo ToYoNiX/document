@@ -84,6 +84,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             user: User | null;
+            canManageUsers?: boolean;
             tags?: Tag[];
         };
     }
