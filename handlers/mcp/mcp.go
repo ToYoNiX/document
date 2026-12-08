@@ -77,7 +77,7 @@ var (
 	userParam     = param{"user", integer, "the user's id", true}
 	titleParam    = param{"title", text, "", true}
 	bodyParam     = param{"body", text, "Markdown", true}
-	tagsParam     = param{"tags", list, "the full list of tag names, up to 10; new ones are created", false}
+	tagsParam     = param{"tags", list, "the full list of tag names; new ones are created", false}
 )
 
 var tools = []tool{
@@ -122,7 +122,7 @@ var tools = []tool{
 		models.UsersManage, http.MethodPost, "users.store", []param{
 			{"name", text, "", true},
 			{"email", text, "", true},
-			{"password", text, "a temporary password of at least 8 characters", true},
+			{"password", text, "a temporary password", true},
 			{"is_admin", boolean, "", false},
 		}},
 	{"deactivate_user", "Stop someone from logging in. Everything they wrote stays.",

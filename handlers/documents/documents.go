@@ -70,27 +70,23 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
-	canEdit, err := auth.Can(r, models.UpdateDocument(&document))
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	canManageCoAuthors, err := auth.Can(r, models.ManageCoAuthors(&document))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	props := inertia.Props{
-		"document":           document,
-		"comments":           comments,
-		"canEdit":            canEdit,
-		"canManageCoAuthors": canManageCoAuthors,
-	}
+	props := inertia.Props{"document": document, "comments": comments}
 
+	// Only the author is sent the people they could add as co-authors.
 	if canManageCoAuthors {
+		taken := []int64{document.UserID}
+		for _, coAuthor := range document.CoAuthors {
+			taken = append(taken, coAuthor.ID)
+		}
+
 		candidates, err := model.Query[models.User]().
 			Scope(models.Active).
-			Where("id", "!=", document.UserID).
+			WhereNotIn("id", taken).
 			OrderBy("name").
 			Get(r)
 		if err != nil {

@@ -1,6 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { TextField } from '@/components/Field';
-import Person from '@/components/Person';
+import Person, { role } from '@/components/Person';
 import type { User } from '@/types';
 
 export default function Index({ users }: { users: User[] }) {
@@ -32,7 +32,7 @@ export default function Index({ users }: { users: User[] }) {
                                         </Person>
                                     </td>
                                     <td className="px-4 py-3 text-zinc-500">{user.email}</td>
-                                    <td className="px-4 py-3">{user.is_admin ? 'admin' : 'member'}</td>
+                                    <td className="px-4 py-3">{role(user)}</td>
                                     <td className="px-4 py-3 text-right">
                                         {user.id !== me?.id && (
                                             <Link

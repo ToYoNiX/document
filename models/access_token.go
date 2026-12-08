@@ -23,6 +23,9 @@ type AccessToken struct {
 	UpdatedAt   time.Time             `json:"updated_at"`
 
 	User *User `json:"user,omitzero" model:"belongs_to"`
+
+	// Usable is IsUsable at the time the token list was loaded, for the page.
+	Usable bool `json:"usable" db:"-"`
 }
 
 // IsUsable reports whether the token is neither revoked nor expired at now.
@@ -58,10 +61,11 @@ type PermissionOption struct {
 	Permission  Permission `json:"permission"`
 	Label       string     `json:"label"`
 	Description string     `json:"description"`
-	AdminOnly   bool       `json:"-"`
+	AdminOnly   bool       `json:"admin_only"`
 }
 
-var permissionOptions = []PermissionOption{
+// PermissionOptions lists every permission a token can carry.
+var PermissionOptions = []PermissionOption{
 	{Permission: DocumentsRead, Label: "Read documents", Description: "List and read documents, their comments, and their history."},
 	{Permission: DocumentsCreate, Label: "Create documents", Description: "Write new documents as you."},
 	{Permission: DocumentsUpdate, Label: "Edit documents", Description: "Save new revisions of documents you author or co-author."},
@@ -76,7 +80,7 @@ var permissionOptions = []PermissionOption{
 // PermissionsFor lists what user may hand to a token: only what they can do
 // themselves.
 func PermissionsFor(user *User) []PermissionOption {
-	return slices.DeleteFunc(slices.Clone(permissionOptions), func(option PermissionOption) bool {
+	return slices.DeleteFunc(slices.Clone(PermissionOptions), func(option PermissionOption) bool {
 		return option.AdminOnly && !user.IsAdmin
 	})
 }

@@ -1,17 +1,18 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import { FieldError } from '@/components/Field';
 import Person from '@/components/Person';
 import type { Document, User } from '@/types';
 
-export default function CoAuthors({ document, candidates }: { document: Document; candidates?: User[] }) {
+export default function CoAuthors({ document, candidates = [] }: { document: Document; candidates?: User[] }) {
+    const { user } = usePage().props;
+    const isAuthor = user?.id === document.user_id;
     const coAuthors = document.co_authors ?? [];
-    const addable = candidates?.filter((user) => !coAuthors.some((coAuthor) => coAuthor.id === user.id)) ?? [];
 
     return (
         <>
             {coAuthors.map((coAuthor) => (
                 <Person key={coAuthor.id} user={coAuthor}>
-                    {candidates && (
+                    {isAuthor && (
                         <Link
                             href={`/documents/${document.id}/co-authors/${coAuthor.id}`}
                             method="delete"
@@ -27,7 +28,7 @@ export default function CoAuthors({ document, candidates }: { document: Document
             ))}
             {!coAuthors.length && <p className="text-sm text-zinc-500">None yet.</p>}
 
-            {candidates && addable.length > 0 && (
+            {isAuthor && candidates.length > 0 && (
                 <Form
                     action={`/documents/${document.id}/co-authors`}
                     method="post"
@@ -41,7 +42,7 @@ export default function CoAuthors({ document, candidates }: { document: Document
                                     <option value="" disabled>
                                         Add co-author…
                                     </option>
-                                    {addable.map((user) => (
+                                    {candidates.map((user) => (
                                         <option key={user.id} value={user.id}>
                                             {user.name}
                                         </option>
@@ -56,7 +57,7 @@ export default function CoAuthors({ document, candidates }: { document: Document
                     )}
                 </Form>
             )}
-            {candidates && (
+            {isAuthor && (
                 <p className="text-xs text-zinc-500">Only you, as the original author, can add or remove co-authors.</p>
             )}
         </>

@@ -24,8 +24,7 @@ func TestTheAuthorCanAddACoAuthorWhoCanThenEdit(t *testing.T) {
 	client.ActingAs(&author).Post(coAuthors, coAuthor(helper.ID)).AssertRedirect(documentURL(doc))
 
 	client.AssertDatabaseCount("document_user", 1)
-	client.ActingAs(&helper).Get(documentURL(doc)).AssertProp("canEdit", true).AssertProp("canManageCoAuthors", false).
-		AssertProp("document.co_authors.0.id", helper.ID)
+	client.ActingAs(&helper).Get(documentURL(doc)).AssertProp("document.co_authors.0.id", helper.ID)
 	client.ActingAs(&helper).Put(documentURL(doc), edit("Improved", latestRevision(client.Context(), t, doc).ID)).
 		AssertRedirect(documentURL(doc))
 	client.AssertDatabaseHas("document_revisions", db.Values{fieldDocumentID: doc.ID, fieldUserID: helper.ID, fieldTitle: "Improved"})
@@ -87,6 +86,7 @@ func TestOnlyTheAuthorGetsActiveUsersToPickCoAuthorsFrom(t *testing.T) {
 	former := client.Create(factories.User)
 	deactivate(client.Context(), t, &former)
 	doc := client.Create(factories.Document.For("user", author))
+	client.ActingAs(&author).Post(documentURL(doc)+"/co-authors", coAuthor(client.Create(factories.User).ID))
 
 	client.ActingAs(&author).Get(documentURL(doc)).
 		AssertProp("coAuthorCandidates.0.id", helper.ID).

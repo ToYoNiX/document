@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import Avatar from '@/components/Avatar';
 import type { User } from '@/types';
 
+export const role = (user: Pick<User, 'is_admin'>) => (user.is_admin ? 'admin' : 'member');
+
 export default function Person({ user, children }: { user: User; children?: ReactNode }) {
     return (
         <div className={`flex items-center gap-2 text-sm ${user.deactivated_at ? 'text-zinc-500' : ''}`}>
