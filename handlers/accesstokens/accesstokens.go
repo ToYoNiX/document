@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
+	"strconv"
 	"time"
 
 	"go.laravel.com/auth"
@@ -140,11 +141,8 @@ func User(r *web.Request) (*models.User, error) {
 		return nil, nil
 	}
 
-	user, err := model.Query[models.User]().WhereNull("deactivated_at").Find(r, token.UserID)
-	if db.IsNotFound(err) {
-		return nil, nil
-	}
-	if err != nil {
+	user, err := models.Users{}.Find(r, strconv.FormatInt(token.UserID, 10))
+	if user == nil || err != nil {
 		return nil, err
 	}
 
@@ -153,7 +151,7 @@ func User(r *web.Request) (*models.User, error) {
 	}
 	user.Token = &token
 
-	return &user, nil
+	return user, nil
 }
 
 func hash(token string) string {

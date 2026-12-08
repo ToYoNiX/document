@@ -16,9 +16,14 @@ type NewCoAuthor struct {
 	UserID int64 `json:"user_id"`
 }
 
-// Rules requires a user.
+const notAnActiveOtherUser = "Choose an active user other than the original author."
+
+// Rules requires an active user.
 func (f *NewCoAuthor) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.UserID, rule.Required))
+	return validation.For(f, rule.Field(&f.UserID,
+		rule.Required,
+		model.Exists[models.User]().WhereGroup(models.Active).Message(notAnActiveOtherUser),
+	))
 }
 
 // Store adds an active user other than the author as a co-author. Adding
@@ -34,17 +39,16 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user, err := model.Query[models.User]().WhereNull("deactivated_at").Find(r, form.UserID)
-	if err != nil || user.ID == document.UserID {
-		return web.Invalid("user_id", "Choose an active user other than the original author.")
+	if form.UserID == document.UserID {
+		return web.Invalid("user_id", notAnActiveOtherUser)
 	}
 
-	already, err := models.IsCoAuthor(r, &document, user.ID)
+	already, err := models.IsCoAuthor(r, &document, form.UserID)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if !already {
-		if err := model.Attach(r, &document, "co_authors", user.ID); err != nil {
+		if err := model.Attach(r, &document, "co_authors", form.UserID); err != nil {
 			return web.Fail(err)
 		}
 	}

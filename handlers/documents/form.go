@@ -4,9 +4,8 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
-	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -21,7 +20,7 @@ var errStale = errors.New("documents: edit is based on an old revision")
 type Form struct {
 	Title          string   `json:"title"`
 	Body           string   `json:"body"`
-	Tags           []string `json:"tags"`
+	Tags           []string `json:"tags" transform:"lowercase"`
 	BaseRevisionID int64    `json:"base_revision_id"`
 }
 
@@ -65,14 +64,13 @@ func (f *Form) save(ctx context.Context, document *models.Document, author int64
 			if err := model.Create(ctx, &revision); err != nil {
 				return err
 			}
-			if err := model.Update(ctx, document, db.Values{"updated_at": time.Now()}); err != nil {
+			if err := model.Update(ctx, document, db.Values{"updated_at": date.Now(ctx)}); err != nil {
 				return err
 			}
 		}
 
 		ids := []int64{}
 		for _, name := range f.Tags {
-			name = strings.ToLower(strings.TrimSpace(name))
 			tag, _, err := model.FirstOrCreate[models.Tag](ctx, db.Values{"name": name}, nil)
 			if err != nil {
 				return err

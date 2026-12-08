@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -14,7 +15,7 @@ import (
 
 // Store deactivates a user.
 func Store(r *web.Request) *web.Response {
-	return setDeactivatedAt(r, new(time.Now()))
+	return setDeactivatedAt(r, new(date.Now(r)))
 }
 
 // Destroy reactivates a user.

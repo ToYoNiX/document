@@ -2,9 +2,8 @@
 package comments
 
 import (
-	"time"
-
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -20,9 +19,18 @@ type Form struct {
 	ParentID *int64 `json:"parent_id"`
 }
 
-// Rules requires a body of at most 10,000 characters.
-func (f *Form) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Body, rule.Required, rule.Max(10000)))
+// Rules requires a body of at most 10,000 characters. A reply must answer a
+// comment on the same document.
+func (f *Form) Rules(r *web.Request) (validation.Rules, error) {
+	rules := []validation.FieldRules{rule.Field(&f.Body, rule.Required, rule.Max(10000))}
+
+	if document, err := r.PathInt("document"); err == nil {
+		rules = append(rules, rule.Field(&f.ParentID,
+			model.Exists[models.Comment]().Where("document_id", document).Message("You can only reply to a comment on this document."),
+		))
+	}
+
+	return validation.For(f, rules...), nil
 }
 
 // Store posts a comment, or a reply to a comment on the same document.
@@ -35,19 +43,6 @@ func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Form]()
 	if err != nil {
 		return web.Fail(err)
-	}
-
-	if form.ParentID != nil {
-		onThisDocument, err := model.Query[models.Comment]().
-			WhereEq("id", *form.ParentID).
-			WhereEq("document_id", document.ID).
-			Exists(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if !onThisDocument {
-			return web.Invalid("parent_id", "You can only reply to a comment on this document.")
-		}
 	}
 
 	comment := models.Comment{
@@ -79,7 +74,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Update(r, &comment, db.Values{"body": form.Body, "edited_at": time.Now()}); err != nil {
+	if err := model.Update(r, &comment, db.Values{"body": form.Body, "edited_at": date.Now(r)}); err != nil {
 		return web.Fail(err)
 	}
 
@@ -99,7 +94,7 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	if comment.DeletedAt == nil {
-		if err := model.Update(r, &comment, db.Values{"deleted_at": time.Now()}); err != nil {
+		if err := model.Update(r, &comment, db.Values{"deleted_at": date.Now(r)}); err != nil {
 			return web.Fail(err)
 		}
 	}
