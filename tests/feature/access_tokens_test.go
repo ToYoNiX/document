@@ -107,3 +107,12 @@ func TestPeopleRevokeOnlyTheirOwnTokens(t *testing.T) {
 	client.ActingAs(&owner).Delete(tokenURL).AssertRedirect("/access-tokens")
 	client.AssertDatabaseMissing("access_tokens", db.Values{"id": token.ID, "revoked_at": nil})
 }
+
+func TestTheMCPAddressComesFromAppURL(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": "https://docs.example.com"}))
+	user := client.Create(factories.User)
+
+	client.ActingAs(&user).Get("/access-tokens").AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("mcpUrl", "https://docs.example.com/api/mcp").Etc()
+	})
+}
