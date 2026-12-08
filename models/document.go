@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
 
@@ -52,21 +51,18 @@ func ManageCoAuthors(document *Document) auth.Ability[User] {
 
 // IsCoAuthor reports whether the user is one of the document's co-authors.
 func IsCoAuthor(ctx context.Context, document *Document, userID int64) (bool, error) {
-	return db.Table("document_user").
-		Where("document_id", "=", document.ID).
-		Where("user_id", "=", userID).
-		Exists(ctx)
+	return model.Related[User](document, "co_authors").WhereEq("users.id", userID).Exists(ctx)
+}
+
+// NotDeleted leaves out deleted documents.
+func NotDeleted(q *model.Builder[Document]) *model.Builder[Document] {
+	return q.WhereNull("deleted_at")
 }
 
 // DocumentFromRoute reads the {document} route parameter. Deleted documents
 // are treated as missing everywhere.
 func DocumentFromRoute(r model.Request) (Document, error) {
-	document, err := model.FromRoute[Document](r, "document")
-	if err == nil && document.DeletedAt != nil {
-		err = &db.NotFoundError{Table: "documents"}
-	}
-
-	return document, err
+	return model.Query[Document]().Scope(NotDeleted).FromRoute(r, "document")
 }
 
 // DeleteDocument lets admins delete any document.

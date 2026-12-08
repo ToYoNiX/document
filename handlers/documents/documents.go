@@ -3,9 +3,9 @@ package documents
 
 import (
 	"errors"
-	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -26,7 +26,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.Document]().WhereNull("deleted_at").With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
+	query := model.Query[models.Document]().Scope(models.NotDeleted).With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
 	if filter.Tag != "" {
 		query = query.WhereRelationEq("tags", "name", filter.Tag)
 	}
@@ -89,7 +89,7 @@ func Show(r *web.Request) *web.Response {
 
 	if canManageCoAuthors {
 		candidates, err := model.Query[models.User]().
-			WhereNull("deactivated_at").
+			Scope(models.Active).
 			Where("id", "!=", document.UserID).
 			OrderBy("name").
 			Get(r)
@@ -180,7 +180,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Update(r, &document, db.Values{"deleted_at": time.Now()}); err != nil {
+	if err := model.Update(r, &document, db.Values{"deleted_at": date.Now(r)}); err != nil {
 		return web.Fail(err)
 	}
 

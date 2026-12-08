@@ -1,11 +1,9 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import Brand from '@/components/Brand';
 import { TextField } from '@/components/Field';
 import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Login() {
-    const { status } = usePage().props;
-
     return (
         <div className="flex min-h-screen items-center justify-center p-6">
             <Head title="Log in" />
@@ -18,7 +16,6 @@ export default function Login() {
                 </div>
                 <h1 className="text-xl font-bold">Log in</h1>
                 <p className="mb-6 text-sm text-zinc-500">There's no sign-up. Ask an admin for an account.</p>
-                {status && <p className="mb-4 text-sm text-emerald-600">{status}</p>}
 
                 <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
                     {({ errors, processing }) => (

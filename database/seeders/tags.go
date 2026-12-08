@@ -2,13 +2,13 @@ package seeders
 
 import (
 	"context"
-	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 )
 
 func tags(ctx context.Context) error {
-	now := time.Now()
+	now := date.Now(ctx)
 	names := []string{"backend", "frontend", "devops"}
 	rows := make([]db.Values, 0, len(names))
 	for _, name := range names {
