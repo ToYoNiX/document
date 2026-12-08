@@ -58,8 +58,7 @@ type PermissionOption struct {
 	Permission  Permission `json:"permission"`
 	Label       string     `json:"label"`
 	Description string     `json:"description"`
-	// ability is who may grant it; nil lets everyone.
-	ability auth.Ability[User]
+	AdminOnly   bool       `json:"-"`
 }
 
 var permissionOptions = []PermissionOption{
@@ -69,29 +68,17 @@ var permissionOptions = []PermissionOption{
 	{Permission: CommentsCreate, Label: "Write comments", Description: "Comment and reply as you."},
 	{Permission: CommentsUpdate, Label: "Edit comments", Description: "Edit your own comments."},
 	{Permission: CoAuthorsManage, Label: "Manage co-authors", Description: "Add and remove co-authors on documents you wrote."},
-	{Permission: DocumentsDelete, Label: "Delete documents", Description: "Delete any document.", ability: DeleteDocument()},
-	{Permission: CommentsDelete, Label: "Delete comments", Description: "Delete any comment, keeping its replies.", ability: DeleteComment()},
-	{Permission: UsersManage, Label: "Manage users", Description: "Create, deactivate, and reactivate accounts.", ability: ManageUsers()},
+	{Permission: DocumentsDelete, Label: "Delete documents", Description: "Delete any document.", AdminOnly: true},
+	{Permission: CommentsDelete, Label: "Delete comments", Description: "Delete any comment, keeping its replies.", AdminOnly: true},
+	{Permission: UsersManage, Label: "Manage users", Description: "Create, deactivate, and reactivate accounts.", AdminOnly: true},
 }
 
-// GrantablePermissions lists what the current user may hand to a token: only
-// what their own abilities allow.
-func GrantablePermissions(ctx context.Context) ([]PermissionOption, error) {
-	grantable := make([]PermissionOption, 0, len(permissionOptions))
-	for _, option := range permissionOptions {
-		if option.ability != nil {
-			allowed, err := auth.Can(ctx, option.ability)
-			if err != nil {
-				return nil, err
-			}
-			if !allowed {
-				continue
-			}
-		}
-		grantable = append(grantable, option)
-	}
-
-	return grantable, nil
+// PermissionsFor lists what user may hand to a token: only what they can do
+// themselves.
+func PermissionsFor(user *User) []PermissionOption {
+	return slices.DeleteFunc(slices.Clone(permissionOptions), func(option PermissionOption) bool {
+		return option.AdminOnly && !user.IsAdmin
+	})
 }
 
 // RevokeAccessToken hides other people's tokens entirely.

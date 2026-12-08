@@ -56,10 +56,7 @@ function CommentForm(props: {
 }
 
 function Item({ comment, replies }: { comment: Comment; replies: Map<number | null, Comment[]> }) {
-    const { editableComments, canDeleteComments } = usePage<{
-        editableComments: number[];
-        canDeleteComments: boolean;
-    }>().props;
+    const { user } = usePage().props;
     const [mode, setMode] = useState<'read' | 'reply' | 'edit'>('read');
     const [collapsed, setCollapsed] = useState(false);
     const children = replies.get(comment.id) ?? [];
@@ -112,12 +109,12 @@ function Item({ comment, replies }: { comment: Comment; replies: Map<number | nu
                         <button type="button" onClick={() => setMode('reply')} className="hover:text-indigo-600">
                             ↩ Reply
                         </button>
-                        {editableComments.includes(comment.id) && (
+                        {!deleted && comment.user_id === user?.id && (
                             <button type="button" onClick={() => setMode('edit')} className="hover:text-indigo-600">
                                 Edit
                             </button>
                         )}
-                        {!deleted && canDeleteComments && (
+                        {!deleted && user?.is_admin && (
                             <button
                                 type="button"
                                 onClick={destroy}

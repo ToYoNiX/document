@@ -64,18 +64,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	editableComments := []int64{}
 	for i, comment := range comments {
 		if comment.DeletedAt != nil {
 			comments[i].Body, comments[i].UserID, comments[i].User = "", 0, nil
-		}
-
-		canEditComment, err := auth.Can(r, models.UpdateComment(&comment))
-		if err != nil {
-			return web.Fail(err)
-		}
-		if canEditComment {
-			editableComments = append(editableComments, comment.ID)
 		}
 	}
 
@@ -89,24 +80,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	canDelete, err := auth.Can(r, models.DeleteDocument())
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	canDeleteComments, err := auth.Can(r, models.DeleteComment())
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	props := inertia.Props{
 		"document":           document,
 		"comments":           comments,
 		"canEdit":            canEdit,
 		"canManageCoAuthors": canManageCoAuthors,
-		"canDelete":          canDelete,
-		"canDeleteComments":  canDeleteComments,
-		"editableComments":   editableComments,
 	}
 
 	if canManageCoAuthors {

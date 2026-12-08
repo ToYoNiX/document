@@ -18,7 +18,7 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
 
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage();
-    const { user, canManageUsers, tags = [] } = props;
+    const { user, tags = [] } = props;
     const path = url.split('?')[0];
     const activeTag = new URLSearchParams(url.split('?')[1]).get('tag');
 
@@ -37,7 +37,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <NavLink href="/access-tokens" active={path === '/access-tokens'}>
                     MCP tokens
                 </NavLink>
-                {canManageUsers && (
+                {user?.is_admin && (
                     <NavLink href="/users" active={path === '/users'}>
                         Users
                     </NavLink>
