@@ -58,29 +58,10 @@ func IsCoAuthor(ctx context.Context, document *Document, userID int64) (bool, er
 		Exists(ctx)
 }
 
-// Listing is every document that isn't deleted, recently changed first,
-// optionally only those tagged tag.
-func Listing(tag string) *model.Builder[Document] {
-	query := model.Query[Document]().WhereNull("deleted_at").With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
-	if tag != "" {
-		query = query.WhereRelationEq("tags", "name", tag)
-	}
-
-	return query
-}
-
 // DocumentFromRoute reads the {document} route parameter. Deleted documents
 // are treated as missing everywhere.
 func DocumentFromRoute(r model.Request) (Document, error) {
-	return unlessDeleted(model.FromRoute[Document](r, "document"))
-}
-
-// FindDocument finds a document by ID, treating deleted ones as missing.
-func FindDocument(ctx context.Context, id int64) (Document, error) {
-	return unlessDeleted(model.Find[Document](ctx, id))
-}
-
-func unlessDeleted(document Document, err error) (Document, error) {
+	document, err := model.FromRoute[Document](r, "document")
 	if err == nil && document.DeletedAt != nil {
 		err = &db.NotFoundError{Table: "documents"}
 	}

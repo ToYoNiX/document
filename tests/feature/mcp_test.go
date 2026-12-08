@@ -33,9 +33,12 @@ func mcp(client *laraveltest.Client, token, method string, params any) *webtest.
 	return client.WithToken(token).Do(request)
 }
 
-// argTags is the tool argument for a document's tags, which MCP sends as a
-// JSON list rather than a form's tags[].
-const argTags = "tags"
+// Tool arguments. Route parameters keep their route names, and a document's
+// tags are a JSON list rather than a form's tags[].
+const (
+	argDocument = "document"
+	argTags     = "tags"
+)
 
 func callTool(client *laraveltest.Client, token, name string, arguments map[string]any) *webtest.Response {
 	return mcp(client, token, "tools/call", map[string]any{fieldName: name, "arguments": arguments})
@@ -56,7 +59,7 @@ func TestAgentsSeeOnlyTheToolsTheirTokenGrants(t *testing.T) {
 	})
 
 	doc := client.Create(factories.Document.For("user", user))
-	callTool(client, token, "delete_document", map[string]any{fieldDocumentID: doc.ID}).AssertJSONPath("error.code", -32602)
+	callTool(client, token, "delete_document", map[string]any{argDocument: doc.ID}).AssertJSONPath("error.code", -32602)
 	client.AssertDatabaseHas("documents", db.Values{"id": doc.ID, fieldDeletedAt: nil})
 }
 
@@ -101,13 +104,13 @@ func TestAgentEditsAreCreditedToTheTokensOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	callTool(client, token, "get_document", map[string]any{fieldDocumentID: doc.ID}).
+	callTool(client, token, "get_document", map[string]any{argDocument: doc.ID}).
 		AssertOK().AssertJSONPath("result.structuredContent.document.latest_revision.id", base.ID)
 
 	callTool(client, token, "update_document", map[string]any{
-		fieldDocumentID: doc.ID, fieldBaseRevisionID: base.ID, fieldTitle: "Agent title", fieldBody: "Agent body", argTags: []string{"ops"},
+		argDocument: doc.ID, fieldBaseRevisionID: base.ID, fieldTitle: "Agent title", fieldBody: "Agent body", argTags: []string{"ops"},
 	}).AssertOK().AssertJSONMissingPath("result.isError")
-	callTool(client, token, "add_comment", map[string]any{fieldDocumentID: doc.ID, fieldBody: "Summarised above."}).
+	callTool(client, token, "add_comment", map[string]any{argDocument: doc.ID, fieldBody: "Summarised above."}).
 		AssertOK().AssertJSONMissingPath("result.isError")
 
 	callTool(client, token, "create_document", map[string]any{fieldTitle: "", fieldBody: "No title"}).
@@ -121,7 +124,7 @@ func TestAgentEditsAreCreditedToTheTokensOwner(t *testing.T) {
 	client.AssertDatabaseHas("comments", db.Values{fieldDocumentID: doc.ID, fieldUserID: author.ID, fieldBody: "Summarised above."})
 
 	callTool(client, token, "update_document", map[string]any{
-		fieldDocumentID: doc.ID, fieldBaseRevisionID: base.ID, fieldTitle: stale, fieldBody: stale, argTags: []string{},
+		argDocument: doc.ID, fieldBaseRevisionID: base.ID, fieldTitle: stale, fieldBody: stale, argTags: []string{},
 	}).AssertJSONPath("result.isError", true)
 	client.AssertDatabaseMissing("document_revisions", db.Values{fieldTitle: stale})
 }
@@ -139,7 +142,7 @@ func TestTokensNeverLetAgentsDoMoreThanTheirOwner(t *testing.T) {
 	}
 
 	callTool(client, token, "update_document", map[string]any{
-		fieldDocumentID: someoneElses.ID, fieldBaseRevisionID: revision.ID, fieldTitle: hijacked, fieldBody: hijacked, argTags: []string{},
+		argDocument: someoneElses.ID, fieldBaseRevisionID: revision.ID, fieldTitle: hijacked, fieldBody: hijacked, argTags: []string{},
 	}).AssertOK().AssertJSONPath("result.isError", true)
 	client.AssertDatabaseMissing("document_revisions", db.Values{fieldTitle: hijacked})
 }
@@ -150,11 +153,11 @@ func TestAdminsCanHandTheirPowersToAnAgent(t *testing.T) {
 	comment := client.Create(factories.Comment)
 	token := issueToken(client, admin, models.CommentsDelete, models.UsersManage)
 
-	callTool(client, token, "delete_comment", map[string]any{"comment_id": comment.ID}).
+	callTool(client, token, "delete_comment", map[string]any{"comment": comment.ID}).
 		AssertOK().AssertJSONMissingPath("result.isError")
 	callTool(client, token, "create_user", map[string]any{fieldName: "Nora", fieldEmail: "Nora@Example.com", fieldPassword: "password1"}).
 		AssertOK().AssertJSONMissingPath("result.isError")
-	callTool(client, token, "deactivate_user", map[string]any{fieldUserID: admin.ID}).
+	callTool(client, token, "deactivate_user", map[string]any{"user": admin.ID}).
 		AssertJSONPath("result.isError", true)
 
 	client.AssertDatabaseMissing("comments", db.Values{"id": comment.ID, fieldDeletedAt: nil})

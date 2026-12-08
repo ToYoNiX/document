@@ -33,7 +33,7 @@ func TestOnlyAdminsCanDeleteDocuments(t *testing.T) {
 	doc := client.Create(factories.Document.For("user", author))
 
 	client.ActingAs(&author).Delete(documentURL(doc)).AssertForbidden()
-	client.AssertDatabaseHas("documents", db.Values{"id": doc.ID, fieldDeletedAt: nil})
+	client.AssertDatabaseHas("documents", db.Values{"id": doc.ID, "deleted_at": nil})
 }
 
 func TestADeletedCommentKeepsItsRepliesButHidesItsContent(t *testing.T) {
@@ -62,5 +62,5 @@ func TestOnlyAdminsCanDeleteComments(t *testing.T) {
 	comment := client.Create(factories.Comment.For("user", author))
 
 	client.ActingAs(&author).Delete(commentURL(comment)).AssertForbidden()
-	client.AssertDatabaseHas("comments", db.Values{"id": comment.ID, fieldDeletedAt: nil})
+	client.AssertDatabaseHas("comments", db.Values{"id": comment.ID, "deleted_at": nil})
 }

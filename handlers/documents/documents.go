@@ -3,13 +3,14 @@ package documents
 
 import (
 	"errors"
+	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
@@ -25,7 +26,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	documents, err := models.Listing(filter.Tag).Paginate(r, r.Page(20))
+	query := model.Query[models.Document]().WhereNull("deleted_at").With("user", "tags", "latest_revision").Latest("updated_at").Latest("id")
+	if filter.Tag != "" {
+		query = query.WhereRelationEq("tags", "name", filter.Tag)
+	}
+
+	documents, err := query.Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -47,9 +53,21 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	comments, err := models.Thread(r, &document)
+	// The whole thread comes back flat, oldest first; the page nests replies by parent_id.
+	comments, err := model.Query[models.Comment]().
+		WhereEq("document_id", document.ID).
+		With("user").
+		OrderBy("created_at").
+		OrderBy("id").
+		Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	for i, comment := range comments {
+		if comment.DeletedAt != nil {
+			comments[i].Body, comments[i].UserID, comments[i].User = "", 0, nil
+		}
 	}
 
 	canEdit, err := auth.Can(r, models.UpdateDocument(&document))
@@ -91,14 +109,14 @@ func Create(_ *web.Request) *web.Response {
 
 // Store creates a document with its first revision.
 func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[actions.DocumentDraft]()
+	form, err := r.Validate[Form]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	author := models.CurrentUser(r).ID
 	document := models.Document{UserID: author}
-	if err := actions.SaveDocument(r, &document, author, form); err != nil {
+	if err := form.save(r, &document, author); err != nil {
 		return web.Fail(err)
 	}
 
@@ -126,13 +144,13 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[actions.DocumentDraft]()
+	form, err := r.Validate[Form]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	err = actions.SaveDocument(r, &document, models.CurrentUser(r).ID, form)
-	if errors.Is(err, actions.ErrStaleRevision) {
+	err = form.save(r, &document, models.CurrentUser(r).ID)
+	if errors.Is(err, errStale) {
 		return web.Invalid("base_revision_id", "Someone saved a newer version while you were editing. Reload to see it, then reapply your changes.")
 	}
 	if err != nil {
@@ -162,7 +180,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.DeleteDocument(r, &document); err != nil {
+	if err := model.Update(r, &document, db.Values{"deleted_at": time.Now()}); err != nil {
 		return web.Fail(err)
 	}
 

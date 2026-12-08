@@ -3,6 +3,7 @@ package services
 
 import (
 	"context"
+	"net/http"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -11,6 +12,10 @@ import (
 // Services holds the app's own services. Handlers get them through From.
 type Services struct {
 	Admin Admin
+
+	// App serves requests through the app's own routes and middleware, so
+	// agents use exactly what people use.
+	App http.Handler
 }
 
 // Admin is the account the admin seeder creates. There is no sign-up, so
@@ -22,13 +27,14 @@ type Admin struct {
 }
 
 // New builds the services from environment variables.
-func New(env *config.Env, _ *laravel.App) Services {
+func New(env *config.Env, app *laravel.App) Services {
 	return Services{
 		Admin: Admin{
 			Name:     env.String("ADMIN_NAME", "Admin"),
 			Email:    env.String("ADMIN_EMAIL", ""),
 			Password: env.String("ADMIN_PASSWORD", ""),
 		},
+		App: app,
 	}
 }
 

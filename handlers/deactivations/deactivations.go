@@ -2,25 +2,27 @@
 package deactivations
 
 import (
+	"time"
+
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
 )
 
 // Store deactivates a user.
 func Store(r *web.Request) *web.Response {
-	return setDeactivated(r, true)
+	return setDeactivatedAt(r, new(time.Now()))
 }
 
 // Destroy reactivates a user.
 func Destroy(r *web.Request) *web.Response {
-	return setDeactivated(r, false)
+	return setDeactivatedAt(r, nil)
 }
 
-func setDeactivated(r *web.Request, deactivated bool) *web.Response {
+func setDeactivatedAt(r *web.Request, at *time.Time) *web.Response {
 	user, err := model.FromRoute[models.User](r, "user")
 	if err != nil {
 		return web.Fail(err)
@@ -30,7 +32,7 @@ func setDeactivated(r *web.Request, deactivated bool) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := actions.SetDeactivated(r, &user, deactivated); err != nil {
+	if err := model.Update(r, &user, db.Values{"deactivated_at": at}); err != nil {
 		return web.Fail(err)
 	}
 

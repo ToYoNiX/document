@@ -1,4 +1,4 @@
-package actions
+package documents
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -16,11 +15,10 @@ import (
 	"app/models"
 )
 
-// ErrStaleRevision rejects an edit based on a revision that is no longer the latest.
-var ErrStaleRevision = errors.New("documents: edit is based on an old revision")
+var errStale = errors.New("documents: edit is based on an old revision")
 
-// DocumentDraft is the title, body and tags of a new document or an edit.
-type DocumentDraft struct {
+// Form is the title, body and tags of a new document or an edit.
+type Form struct {
 	Title          string   `json:"title"`
 	Body           string   `json:"body"`
 	Tags           []string `json:"tags"`
@@ -28,7 +26,7 @@ type DocumentDraft struct {
 }
 
 // Rules caps the title at 255 characters and a document at 10 tags.
-func (f *DocumentDraft) Rules() validation.Rules {
+func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Title, rule.Required, rule.Max(255)),
 		rule.Field(&f.Body, rule.Required),
@@ -36,12 +34,12 @@ func (f *DocumentDraft) Rules() validation.Rules {
 	)
 }
 
-// SaveDocument adds a revision by author when the title or body changed and
-// replaces the tags, in one transaction. An edit must be based on the latest
-// revision: the document row is locked so two writers saving at once can't
-// both pass the check. Revision IDs are compared rather than timestamps,
-// which lose their microseconds on a round trip through the browser.
-func SaveDocument(ctx context.Context, document *models.Document, author int64, f DocumentDraft) error {
+// save adds a revision when the title or body changed and replaces the tags,
+// in one transaction. An edit must be based on the latest revision: the
+// document row is locked so two writers saving at once can't both pass the
+// check. Revision IDs are compared rather than timestamps, which lose their
+// microseconds on a round trip through the browser.
+func (f *Form) save(ctx context.Context, document *models.Document, author int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		var latest models.DocumentRevision
 		if document.ID == 0 {
@@ -58,7 +56,7 @@ func SaveDocument(ctx context.Context, document *models.Document, author int64, 
 				return err
 			}
 			if latest.ID != f.BaseRevisionID {
-				return ErrStaleRevision
+				return errStale
 			}
 		}
 
@@ -88,9 +86,4 @@ func SaveDocument(ctx context.Context, document *models.Document, author int64, 
 
 		return err
 	})
-}
-
-// DeleteDocument hides a document from everyone without removing it.
-func DeleteDocument(ctx context.Context, document *models.Document) error {
-	return model.Update(ctx, document, db.Values{"deleted_at": date.Now(ctx)})
 }

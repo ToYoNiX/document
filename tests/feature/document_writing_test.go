@@ -67,7 +67,7 @@ func TestAnEditBasedOnAnOldRevisionIsRejected(t *testing.T) {
 	client.ActingAs(&author).Put(documentURL(doc), edit("First save", base.ID))
 
 	client.ActingAs(&author).From(documentURL(doc)+"/edit").Put(documentURL(doc), edit("Second save", base.ID)).
-		AssertRedirectBackWithErrors(fieldBaseRevisionID)
+		AssertRedirectBackWithErrors("base_revision_id")
 	client.AssertDatabaseMissing("document_revisions", db.Values{fieldTitle: "Second save"})
 }
 
@@ -78,7 +78,7 @@ func TestChangingOnlyTagsAddsNoRevision(t *testing.T) {
 	base := latestRevision(client.Context(), t, doc)
 
 	client.ActingAs(&author).Put(documentURL(doc), url.Values{
-		fieldTitle: {base.Title}, fieldBody: {base.Body}, fieldTags: {"ops"}, fieldBaseRevisionID: {strconv.FormatInt(base.ID, 10)},
+		fieldTitle: {base.Title}, fieldBody: {base.Body}, fieldTags: {"ops"}, "base_revision_id": {strconv.FormatInt(base.ID, 10)},
 	}).AssertRedirect(documentURL(doc))
 
 	client.AssertDatabaseCount("document_revisions", 1)
@@ -97,7 +97,7 @@ func TestOtherUsersCannotEditADocument(t *testing.T) {
 }
 
 func edit(title string, base int64, tags ...string) url.Values {
-	return url.Values{fieldTitle: {title}, fieldBody: {"Revised body."}, fieldTags: tags, fieldBaseRevisionID: {strconv.FormatInt(base, 10)}}
+	return url.Values{fieldTitle: {title}, fieldBody: {"Revised body."}, fieldTags: tags, "base_revision_id": {strconv.FormatInt(base, 10)}}
 }
 
 func latestRevision(ctx context.Context, t *testing.T, doc models.Document) models.DocumentRevision {
