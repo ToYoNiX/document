@@ -44,6 +44,33 @@ export interface Comment {
     user?: User;
 }
 
+export type Permission =
+    | 'documents:read'
+    | 'documents:create'
+    | 'documents:update'
+    | 'documents:delete'
+    | 'comments:create'
+    | 'comments:update'
+    | 'comments:delete'
+    | 'co-authors:manage'
+    | 'users:manage';
+
+export interface PermissionOption {
+    permission: Permission;
+    label: string;
+    description: string;
+}
+
+export interface AccessToken {
+    id: number;
+    name: string;
+    permissions: Permission[];
+    expires_at: string | null;
+    last_used_at: string | null;
+    revoked_at: string | null;
+    created_at: string;
+}
+
 export interface Paginated<T> {
     data: T[];
     current_page: number;
