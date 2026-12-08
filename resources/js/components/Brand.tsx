@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { initials } from '@/components/Avatar';
 
 export default function Brand({ large = false }: { large?: boolean }) {
     const { name } = usePage().props;
@@ -7,7 +8,7 @@ export default function Brand({ large = false }: { large?: boolean }) {
     return (
         <>
             <span className={`flex items-center justify-center rounded-md bg-indigo-600 text-white ${mark}`}>
-                {name.charAt(0)}
+                {initials(name)}
             </span>
             {name}
         </>
