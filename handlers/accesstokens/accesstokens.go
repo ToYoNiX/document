@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
-	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -56,7 +56,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("AccessTokens/Index", inertia.Props{
 		"tokens":      tokens,
 		"permissions": models.PermissionsFor(user),
-		"mcpUrl":      urls.To(r, "/api/mcp"),
+		"mcpUrl":      config.From(r).App.URL + "/api/mcp",
 	})
 }
 
