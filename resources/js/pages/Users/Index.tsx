@@ -1,20 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { TextField } from '@/components/Field';
 import Person from '@/components/Person';
 import type { User } from '@/types';
-
-function Field({
-    label,
-    error,
-    ...input
-}: { label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-    return (
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-            {label}
-            <input {...input} required className="input font-normal" />
-            {error && <span className="font-normal text-red-600">{error}</span>}
-        </label>
-    );
-}
 
 export default function Index({ users }: { users: User[] }) {
     const { user: me } = usePage().props;
@@ -75,9 +62,9 @@ export default function Index({ users }: { users: User[] }) {
                     {({ errors, processing }) => (
                         <>
                             <h2 className="font-bold">Create account</h2>
-                            <Field label="Name" name="name" error={errors.name} />
-                            <Field label="Email" name="email" type="email" error={errors.email} />
-                            <Field
+                            <TextField label="Name" name="name" error={errors.name} />
+                            <TextField label="Email" name="email" type="email" error={errors.email} />
+                            <TextField
                                 label="Temporary password"
                                 name="password"
                                 type="password"

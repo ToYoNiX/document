@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { FieldError } from '@/components/Field';
 import Person from '@/components/Person';
 import type { Document, User } from '@/types';
 
@@ -50,7 +51,7 @@ export default function CoAuthors({ document, candidates }: { document: Document
                                     Add
                                 </button>
                             </div>
-                            {errors.user_id && <p className="text-sm text-red-600">{errors.user_id}</p>}
+                            <FieldError message={errors.user_id} />
                         </>
                     )}
                 </Form>
